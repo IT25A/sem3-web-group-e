@@ -24,14 +24,9 @@
 - [x] **API-Strategie:** Eigenes Backend (zwingend nötig für die kombinierte Abgabe)
 
 ### Noch offen (blockiert den Code-Start)
-- [ ] **Moodle-Gruppenstatus prüfen:** Frist für die Gruppenabgabe war Fr, 30.10.2026 23:59 (nachträgliche Änderung laut Folien nicht möglich — Stand in Moodle sofort verifizieren).
 - [ ] **Projektidee festlegen:** Konkretes Problem + Begründung für Web-App & Web-API (inkl. sinnvoller Daten für CRUD, Filter, Pagination, Auth).
 - [ ] **Frontend-Framework wählen:** HTML/CSS/JS-basiert (oder darin kompiliert), z. B. Vue 3, React, Svelte oder Angular.
 - [ ] **Backend-Framework + Schnittstellentechnologie wählen:** HTTP-basierte API (z. B. REST oder GraphQL).
-- [ ] **Remote-Repository & Freigabe einrichten:** GitHub, GitLab oder Bitbucket anlegen, Teammitglieder einladen und Dozent freigeben:
-  - GitHub: `hwr-rahnl` / `e_rahnl@doz.hwr-berlin.de`
-  - GitLab: `hwr-rahnl` / `e_rahnl@doz.hwr-berlin.de`
-  - Bitbucket: `e_rahnl@doz.hwr-berlin.de`
 
 ---
 
