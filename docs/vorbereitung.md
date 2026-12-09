@@ -112,7 +112,7 @@
 
 ## 7. Zeitplan (11 Tage: 09.12. – 20.12.2026)
 
-1. **Tag 1–2 (09.–10.12.):** Projektidee & Tech-Stack festlegen, **Contract-First** in `docs/requirements-matrix.md` definieren, `frontend/` & `backend/` scaffolden.
+1. **Tag 1–2 (09.–10.12.):** Projektidee & Tech-Stack festlegen, `frontend/` & `backend/` scaffolden.
 2. **Tag 3–7 (11.–15.12.):** Parallele Umsetzung von API (9 Endpoints, CRUD, DB, Auth + Registrierung, Pagination + 3-Filter) und Frontend (12 Routen, 9+ API-Interaktionen inkl. aller Endpoints, Formular > 3 Felder, Client-Storage CRUD).
 3. **Tag 8–9 (16.–17.12.):** Automatisierte Tests (≥ 30 % Line-Coverage in Frontend & Backend), Doc-Kommentare vervollständigen, Responsive / Dark-Mode, `docs/architecture.md` & `docs/code-style.md` finalisieren, Zweitbrowser- & W3C-HTML-Check.
 4. **Tag 10 (18.–19.12.):** Gemeinsamen wissenschaftlichen Text (≥ 1800 Wörter, Quellen, kein Abstract) ausarbeiten & gegenlesen; Abnahme-Check aller Basis- und Leistungsmerkmale.
