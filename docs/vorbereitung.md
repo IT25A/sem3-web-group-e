@@ -107,7 +107,6 @@
 | Chrome | ✅ | Primärbrowser für Entwicklung & DevTools |
 | Zweitbrowser (Firefox / Edge) | ⚠️ prüfen | Für Browserkompatibilität (Web #3) einrichten |
 | API-Testtool (z. B. VS Code *REST Client* / Bruno / Postman) | ⚠️ einrichten | Erleichtert isolierte API-Tests ab Tag 2 |
-| Python | ❌ nicht nutzbar | Nur Windows-Store-Stub; für Node-Stack nicht nötig |
 
 ---
 
