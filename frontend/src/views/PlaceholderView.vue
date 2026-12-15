@@ -8,7 +8,7 @@ const route = useRoute()
   <main>
     <h1>{{ route.meta.title }}</h1>
     <p>
-      Platzhalter für <code>{{ route.path }}</code> – Inhalt folgt, sobald das Thema feststeht.
+      Platzhalter für <code>{{ route.path }}</code> – Umsetzung noch nicht erfolgt.
     </p>
   </main>
 </template>

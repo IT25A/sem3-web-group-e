@@ -4,13 +4,13 @@ import { listStudents, getStudent, createStudent, updateStudent, deleteStudent }
 describe('students (Mock)', () => {
   it('filtert nach Klasse und paginiert', async () => {
     const res = await listStudents({ class: '10a', limit: 1 })
-    expect(res.total).toBe(2)
+    expect(res.total).toBe(3)
     expect(res.items).toHaveLength(1)
   })
 
   it('filtert nach Name (ohne Groß-/Kleinschreibung)', async () => {
-    const res = await listStudents({ name: 'ANNA' })
-    expect(res.items.map((s) => s.name)).toEqual(['Anna Beispiel'])
+    const res = await listStudents({ name: 'MESSI' })
+    expect(res.items.map((s) => s.name)).toEqual(['Lionel Messi'])
   })
 
   it('legt an, ändert und löscht einen Schüler', async () => {
@@ -19,7 +19,7 @@ describe('students (Mock)', () => {
       class: '10c',
       birthdate: '2010-01-01',
       email: 'd@s.de',
-      status: 'aktiv',
+      status: 'anwesend',
     }
     const created = await createStudent(data)
     expect((await getStudent(created.id)).name).toBe('Dora')

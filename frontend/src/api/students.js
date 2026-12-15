@@ -6,33 +6,178 @@ import { request } from './client'
  */
 const USE_MOCK = true
 
+/**
+ * Verfügbare Schulklassen für Filter und Formulare.
+ * @type {readonly string[]}
+ */
+export const STUDENT_CLASSES = [
+  '7a',
+  '7b',
+  '7c',
+  '8a',
+  '8b',
+  '8c',
+  '9a',
+  '9b',
+  '9c',
+  '10a',
+  '10b',
+  '10c',
+]
+
+/**
+ * Mögliche Anwesenheitsstatus eines Schülers.
+ * @type {readonly string[]}
+ */
+export const STUDENT_STATUSES = ['anwesend', 'beurlaubt', 'abwesend']
+
 /** @typedef {{id: number, name: string, class: string, birthdate: string, email: string, status: string}} Student */
 
 /** @type {Student[]} */
 let mockStudents = [
   {
     id: 1,
-    name: 'Anna Beispiel',
-    class: '10a',
+    name: 'Apo Red',
+    class: '7c',
     birthdate: '2010-03-12',
-    email: 'anna@schule.de',
-    status: 'aktiv',
+    email: 'apo@schule.de',
+    status: 'anwesend',
   },
   {
     id: 2,
-    name: 'Ben Muster',
+    name: 'Lionel Messi',
     class: '10a',
     birthdate: '2010-07-01',
-    email: 'ben@schule.de',
-    status: 'aktiv',
+    email: 'lionel@schule.de',
+    status: 'anwesend',
   },
   {
     id: 3,
-    name: 'Cem Test',
-    class: '10b',
+    name: 'Barack Obama',
+    class: '8b',
     birthdate: '2009-11-23',
-    email: 'cem@schule.de',
+    email: 'barack@schule.de',
     status: 'beurlaubt',
+  },
+  {
+    id: 4,
+    name: 'Angela Merkel',
+    class: '9c',
+    birthdate: '2008-02-17',
+    email: 'angela@schule.de',
+    status: 'anwesend',
+  },
+  {
+    id: 5,
+    name: 'Albert Einstein',
+    class: '9a',
+    birthdate: '2007-03-14',
+    email: 'albert@schule.de',
+    status: 'beurlaubt',
+  },
+  {
+    id: 6,
+    name: 'Donald Trump',
+    class: '7b',
+    birthdate: '2006-06-06',
+    email: 'donald@schule.de',
+    status: 'anwesend',
+  },
+  {
+    id: 7,
+    name: 'Elon Musk',
+    class: '10c',
+    birthdate: '2007-06-28',
+    email: 'elon@schule.de',
+    status: 'anwesend',
+  },
+  {
+    id: 8,
+    name: 'Anna Müller',
+    class: '10a',
+    birthdate: '2009-12-31',
+    email: 'anna.mueller@schule.de',
+    status: 'anwesend',
+  },
+  {
+    id: 9,
+    name: 'Lukas Müller',
+    class: '10b',
+    birthdate: '2010-04-19',
+    email: 'lukas.mueller@schule.de',
+    status: 'abwesend',
+  },
+  {
+    id: 10,
+    name: 'Jürgen Weiß',
+    class: '10a',
+    birthdate: '2009-08-05',
+    email: '',
+    status: 'anwesend',
+  },
+  {
+    id: 11,
+    name: 'Özlem Kaya',
+    class: '7c',
+    birthdate: '2012-05-22',
+    email: 'oezlem@schule.de',
+    status: 'anwesend',
+  },
+  {
+    id: 12,
+    name: 'Maximilian-Alexander von Hohenstein',
+    class: '8b',
+    birthdate: '2011-01-30',
+    email: 'maximilian@schule.de',
+    status: 'anwesend',
+  },
+  {
+    id: 13,
+    name: 'Sophie Becker',
+    class: '9a',
+    birthdate: '2010-09-14',
+    email: 'sophie@schule.de',
+    status: 'abwesend',
+  },
+  {
+    id: 14,
+    name: 'Timotheus Schneider',
+    class: '9c',
+    birthdate: '2010-03-08',
+    email: 'tim@schule.de',
+    status: 'beurlaubt',
+  },
+  {
+    id: 15,
+    name: 'Hannah Weber',
+    class: '10c',
+    birthdate: '2009-10-11',
+    email: 'hannah@schule.de',
+    status: 'anwesend',
+  },
+  {
+    id: 16,
+    name: 'Leon Fischer',
+    class: '8c',
+    birthdate: '2011-07-19',
+    email: 'leon@schule.de',
+    status: 'abwesend',
+  },
+  {
+    id: 17,
+    name: 'Mia Wagner',
+    class: '10b',
+    birthdate: '2009-04-02',
+    email: 'mia@schule.de',
+    status: 'beurlaubt',
+  },
+  {
+    id: 18,
+    name: 'Noah Hoffmann',
+    class: '9b',
+    birthdate: '2010-12-01',
+    email: 'noah@schule.de',
+    status: 'anwesend',
   },
 ]
 
@@ -43,7 +188,10 @@ let mockStudents = [
  */
 export async function listStudents({ page = 1, limit = 10, ...filter } = {}) {
   if (!USE_MOCK) {
-    const query = new URLSearchParams({ page, limit, ...filter })
+    const params = Object.fromEntries(
+      Object.entries({ page, limit, ...filter }).filter(([, v]) => v !== '' && v !== undefined),
+    )
+    const query = new URLSearchParams(params)
     return request(`/students?${query}`)
   }
   const items = mockStudents.filter(
