@@ -26,7 +26,7 @@ export const routes = [
   {
     path: '/students/:id',
     name: 'student-detail',
-    component: placeholder,
+    component: () => import('../views/StudentDetailView.vue'),
     meta: { title: 'Schülerdetail' },
   },
   {

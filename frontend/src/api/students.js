@@ -31,7 +31,23 @@ export const STUDENT_CLASSES = [
  */
 export const STUDENT_STATUSES = ['anwesend', 'beurlaubt', 'abwesend']
 
+/**
+ * Mögliche Typen für Klassenbuch-Einträge.
+ * @type {readonly string[]}
+ */
+export const ENTRY_TYPES = ['Fehlzeit', 'Note', 'Bemerkung']
+
 /** @typedef {{id: number, name: string, class: string, birthdate: string, email: string, status: string}} Student */
+/** @typedef {{id: number, type: string, date: string, note: string}} StudentEntry */
+
+/** @type {Record<number, StudentEntry[]>} */
+const mockEntries = {
+  1: [
+    { id: 1, type: 'Bemerkung', date: '2026-12-10', note: 'Referat sehr gut gehalten' },
+    { id: 2, type: 'Note', date: '2026-12-12', note: 'Mathe-Test: 2+' },
+  ],
+  2: [{ id: 3, type: 'Fehlzeit', date: '2026-12-11', note: '1. Stunde entschuldigt' }],
+}
 
 /** @type {Student[]} */
 let mockStudents = [
@@ -204,15 +220,15 @@ export async function listStudents({ page = 1, limit = 10, ...filter } = {}) {
 }
 
 /**
- * Einzelnen Schüler laden (GET /students/:id).
+ * Einzelnen Schüler inkl. Klassenbuch-Einträgen laden (GET /students/:id).
  * @param {number} id
- * @returns {Promise<Student>}
+ * @returns {Promise<Student & {entries: StudentEntry[]}>}
  */
 export async function getStudent(id) {
   if (!USE_MOCK) return request(`/students/${id}`)
   const student = mockStudents.find((s) => s.id === Number(id))
   if (!student) throw new Error('Nicht gefunden')
-  return student
+  return { ...student, entries: [...(mockEntries[student.id] ?? [])] }
 }
 
 /**
@@ -250,4 +266,24 @@ export async function deleteStudent(id) {
   if (!USE_MOCK) return request(`/students/${id}`, { method: 'DELETE' })
   mockStudents = mockStudents.filter((s) => s.id !== Number(id))
   return null
+}
+
+/**
+ * Klassenbuch-Eintrag für einen Schüler anlegen (POST /students/:id/entries).
+ * @param {number} studentId
+ * @param {Omit<StudentEntry, 'id'>} data
+ * @returns {Promise<StudentEntry>}
+ */
+export async function addStudentEntry(studentId, data) {
+  if (!USE_MOCK) return request(`/students/${studentId}/entries`, { method: 'POST', body: data })
+  const numericId = Number(studentId)
+  const student = mockStudents.find((s) => s.id === numericId)
+  if (!student) throw new Error('Nicht gefunden')
+  const allIds = Object.values(mockEntries)
+    .flat()
+    .map((e) => e.id)
+  const entry = { id: Math.max(0, ...allIds) + 1, ...data }
+  if (!mockEntries[numericId]) mockEntries[numericId] = []
+  mockEntries[numericId].push(entry)
+  return entry
 }
