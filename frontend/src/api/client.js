@@ -14,7 +14,7 @@ export class ApiError extends Error {
 
 /**
  * Zentraler fetch-Wrapper: Base-URL, JSON, Auth-Header, Fehlerbehandlung.
- * @param {string} path Pfad relativ zur Base-URL, z. B. '/items?page=1'
+ * @param {string} path Pfad relativ zur Base-URL, z. B. '/students?page=1'
  * @param {{method?: string, body?: unknown, token?: string}} [options]
  * @returns {Promise<any>} geparstes JSON (oder null bei 204)
  * @throws {ApiError} bei Status >= 400

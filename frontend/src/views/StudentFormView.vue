@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   createStudent,
@@ -43,11 +43,22 @@ function validate() {
   return ''
 }
 
+/** Setzt alle Formularfelder und Fehlermeldungen zurück. */
+function resetForm() {
+  form.name = ''
+  form.class = STUDENT_CLASSES[0]
+  form.birthdate = ''
+  form.email = ''
+  form.status = STUDENT_STATUSES[0]
+  error.value = ''
+  validationError.value = ''
+}
+
 /** Lädt im Bearbeiten-Modus die vorhandenen Schülerdaten. */
 async function loadStudent() {
+  resetForm()
   if (!isEdit.value) return
   loading.value = true
-  error.value = ''
   try {
     const student = await getStudent(route.params.id)
     form.name = student.name
@@ -91,6 +102,7 @@ async function onSubmit() {
   }
 }
 
+watch(() => route.params.id, loadStudent)
 onMounted(loadStudent)
 </script>
 
