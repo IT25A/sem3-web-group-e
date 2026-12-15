@@ -35,7 +35,12 @@ export const routes = [
     component: () => import('../views/StudentFormView.vue'),
     meta: { title: 'Schüler bearbeiten', requiresAuth: true },
   },
-  { path: '/saved', name: 'saved', component: placeholder, meta: { title: 'Gespeichert' } },
+  {
+    path: '/saved',
+    name: 'saved',
+    component: () => import('../views/SavedNotesView.vue'),
+    meta: { title: 'Gespeicherte Notizen' },
+  },
   {
     path: '/profile',
     name: 'profile',
