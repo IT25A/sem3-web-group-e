@@ -41,6 +41,8 @@ npm run dev
 
 ### Tests & Coverage (Ziel: ≥ 30 % Line-Coverage)
 ```bash
-# Frontend: cd frontend; npm run test:coverage
+# Frontend:
+cd frontend
+npm run test:coverage
 # _TODO: Backend
 ```
