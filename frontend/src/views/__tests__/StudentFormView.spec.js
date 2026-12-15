@@ -1,0 +1,88 @@
+import { afterEach, describe, it, expect, vi } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import StudentFormView from '../StudentFormView.vue'
+import * as studentsApi from '../../api/students'
+
+async function mountAt(path) {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/students', component: { template: '<div />' } },
+      { path: '/students/new', component: StudentFormView },
+      { path: '/students/:id/edit', component: StudentFormView },
+    ],
+  })
+  await router.push(path)
+  await router.isReady()
+  const wrapper = mount(StudentFormView, { global: { plugins: [router] } })
+  await flushPromises()
+  return { wrapper, router }
+}
+
+afterEach(() => vi.restoreAllMocks())
+
+describe('StudentFormView', () => {
+  it('zeigt alle 5 Felder und legt beim Submit einen Schüler an', async () => {
+    const createSpy = vi.spyOn(studentsApi, 'createStudent').mockResolvedValue({ id: 99 })
+    const { wrapper, router } = await mountAt('/students/new')
+
+    expect(wrapper.find('h1').text()).toBe('Schüler anlegen')
+    expect(wrapper.find('#student-name').exists()).toBe(true)
+    expect(wrapper.find('#student-class').exists()).toBe(true)
+    expect(wrapper.find('#student-birthdate').exists()).toBe(true)
+    expect(wrapper.find('#student-email').exists()).toBe(true)
+    expect(wrapper.find('#student-status').exists()).toBe(true)
+
+    await wrapper.find('#student-name').setValue('Lisa Test')
+    await wrapper.find('#student-class').setValue('10a')
+    await wrapper.find('#student-birthdate').setValue('2010-05-10')
+    await wrapper.find('#student-email').setValue('lisa@schule.de')
+    await wrapper.find('#student-status').setValue('anwesend')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(createSpy).toHaveBeenCalledWith({
+      name: 'Lisa Test',
+      class: '10a',
+      birthdate: '2010-05-10',
+      email: 'lisa@schule.de',
+      status: 'anwesend',
+    })
+    expect(router.currentRoute.value.path).toBe('/students')
+  })
+
+  it('verhindert Submit bei zu kurzem Namen und zeigt eine Fehlermeldung', async () => {
+    const createSpy = vi.spyOn(studentsApi, 'createStudent')
+    const { wrapper } = await mountAt('/students/new')
+
+    await wrapper.find('#student-name').setValue('A')
+    await wrapper.find('#student-birthdate').setValue('2010-05-10')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(createSpy).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('Name muss mindestens 2 Zeichen lang sein.')
+  })
+
+  it('lädt Daten im Bearbeiten-Modus und aktualisiert beim Submit', async () => {
+    const updateSpy = vi.spyOn(studentsApi, 'updateStudent').mockResolvedValue({ id: 1 })
+    const { wrapper, router } = await mountAt('/students/1/edit')
+
+    expect(wrapper.find('h1').text()).toBe('Schüler bearbeiten')
+    expect(wrapper.find('#student-name').element.value).toBe('Apo Red')
+
+    await wrapper.find('#student-name').setValue('Apo Red Neu')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(updateSpy).toHaveBeenCalledWith(1, {
+      name: 'Apo Red Neu',
+      class: '7c',
+      birthdate: '2010-03-12',
+      email: 'apo@schule.de',
+      status: 'anwesend',
+    })
+    expect(router.currentRoute.value.path).toBe('/students')
+  })
+})

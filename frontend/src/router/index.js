@@ -11,11 +11,16 @@ export const routes = [
   { path: '/', name: 'home', component: placeholder, meta: { title: 'Start' } },
   { path: '/login', name: 'login', component: placeholder, meta: { title: 'Login' } },
   { path: '/register', name: 'register', component: placeholder, meta: { title: 'Registrierung' } },
-  { path: '/students', name: 'students', component: placeholder, meta: { title: 'Schüler' } },
+  {
+    path: '/students',
+    name: 'students',
+    component: () => import('../views/StudentListView.vue'),
+    meta: { title: 'Schüler' },
+  },
   {
     path: '/students/new',
     name: 'student-new',
-    component: placeholder,
+    component: () => import('../views/StudentFormView.vue'),
     meta: { title: 'Schüler anlegen', requiresAuth: true },
   },
   {
@@ -27,7 +32,7 @@ export const routes = [
   {
     path: '/students/:id/edit',
     name: 'student-edit',
-    component: placeholder,
+    component: () => import('../views/StudentFormView.vue'),
     meta: { title: 'Schüler bearbeiten', requiresAuth: true },
   },
   { path: '/saved', name: 'saved', component: placeholder, meta: { title: 'Gespeichert' } },
@@ -55,7 +60,7 @@ const router = createRouter({
 
 // TODO(learn): Navigation Guard – geschützte Routen nur mit Login (Vue-Router-Konzept).
 router.beforeEach((to) => {
-  document.title = `${to.meta.title ?? ''} – Projekt`
+  document.title = `${to.meta.title ?? ''} – Klassenbuch`
 })
 
 export default router
