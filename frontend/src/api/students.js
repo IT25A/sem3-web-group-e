@@ -1,4 +1,5 @@
 import { request } from './client'
+import { getToken } from '../stores/auth'
 
 /**
  * Schüler-API (Endpoints 3–8 laut Contract). Aktuell liefern die Funktionen
@@ -208,7 +209,7 @@ export async function listStudents({ page = 1, limit = 10, ...filter } = {}) {
       Object.entries({ page, limit, ...filter }).filter(([, v]) => v !== '' && v !== undefined),
     )
     const query = new URLSearchParams(params)
-    return request(`/students?${query}`)
+    return request(`/students?${query}`, { token: getToken() ?? undefined })
   }
   const items = mockStudents.filter(
     (s) =>
@@ -225,7 +226,7 @@ export async function listStudents({ page = 1, limit = 10, ...filter } = {}) {
  * @returns {Promise<Student & {entries: StudentEntry[]}>}
  */
 export async function getStudent(id) {
-  if (!USE_MOCK) return request(`/students/${id}`)
+  if (!USE_MOCK) return request(`/students/${id}`, { token: getToken() ?? undefined })
   const student = mockStudents.find((s) => s.id === Number(id))
   if (!student) throw new Error('Nicht gefunden')
   return { ...student, entries: [...(mockEntries[student.id] ?? [])] }
@@ -237,7 +238,8 @@ export async function getStudent(id) {
  * @returns {Promise<Student>}
  */
 export async function createStudent(data) {
-  if (!USE_MOCK) return request('/students', { method: 'POST', body: data })
+  if (!USE_MOCK)
+    return request('/students', { method: 'POST', body: data, token: getToken() ?? undefined })
   const student = { id: Math.max(0, ...mockStudents.map((s) => s.id)) + 1, ...data }
   mockStudents.push(student)
   return student
@@ -250,7 +252,8 @@ export async function createStudent(data) {
  * @returns {Promise<Student>}
  */
 export async function updateStudent(id, data) {
-  if (!USE_MOCK) return request(`/students/${id}`, { method: 'PUT', body: data })
+  if (!USE_MOCK)
+    return request(`/students/${id}`, { method: 'PUT', body: data, token: getToken() ?? undefined })
   const index = mockStudents.findIndex((s) => s.id === Number(id))
   if (index < 0) throw new Error('Nicht gefunden')
   mockStudents[index] = { id: Number(id), ...data }
@@ -263,8 +266,11 @@ export async function updateStudent(id, data) {
  * @returns {Promise<null>}
  */
 export async function deleteStudent(id) {
-  if (!USE_MOCK) return request(`/students/${id}`, { method: 'DELETE' })
-  mockStudents = mockStudents.filter((s) => s.id !== Number(id))
+  if (!USE_MOCK)
+    return request(`/students/${id}`, { method: 'DELETE', token: getToken() ?? undefined })
+  const numericId = Number(id)
+  mockStudents = mockStudents.filter((s) => s.id !== numericId)
+  delete mockEntries[numericId]
   return null
 }
 
@@ -275,7 +281,13 @@ export async function deleteStudent(id) {
  * @returns {Promise<StudentEntry>}
  */
 export async function addStudentEntry(studentId, data) {
-  if (!USE_MOCK) return request(`/students/${studentId}/entries`, { method: 'POST', body: data })
+  if (!USE_MOCK) {
+    return request(`/students/${studentId}/entries`, {
+      method: 'POST',
+      body: data,
+      token: getToken() ?? undefined,
+    })
+  }
   const numericId = Number(studentId)
   const student = mockStudents.find((s) => s.id === numericId)
   if (!student) throw new Error('Nicht gefunden')

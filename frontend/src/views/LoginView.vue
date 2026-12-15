@@ -32,7 +32,11 @@ async function onSubmit() {
   try {
     const session = await login({ email, password: form.password })
     setSession(session)
-    const target = typeof route.query.redirect === 'string' ? route.query.redirect : '/students'
+    const redirect = route.query.redirect
+    const target =
+      typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')
+        ? redirect
+        : '/students'
     await router.push(target)
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'Anmeldung fehlgeschlagen.'
