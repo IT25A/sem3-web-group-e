@@ -1,5 +1,22 @@
 <script setup>
-import { RouterLink, RouterView } from 'vue-router'
+import { onMounted } from 'vue'
+import { RouterLink, RouterView, useRouter } from 'vue-router'
+import { clearSession, isAuthenticated } from './stores/auth'
+
+const router = useRouter()
+
+/** Meldet den Benutzer über die Navigation ab und leitet zum Login weiter. */
+async function onLogout() {
+  clearSession()
+  await router.push('/login')
+}
+
+onMounted(() => {
+  const savedTheme = localStorage.getItem('klassenbuch.theme')
+  if (savedTheme) {
+    document.documentElement.dataset.theme = savedTheme
+  }
+})
 </script>
 
 <template>
@@ -9,9 +26,14 @@ import { RouterLink, RouterView } from 'vue-router'
       <RouterLink to="/students">Schüler</RouterLink>
       <RouterLink to="/saved">Gespeichert</RouterLink>
       <RouterLink to="/stats">Statistik</RouterLink>
-      <RouterLink to="/profile">Profil</RouterLink>
-      <RouterLink to="/login">Login</RouterLink>
-      <RouterLink to="/register">Registrieren</RouterLink>
+      <template v-if="isAuthenticated">
+        <RouterLink to="/profile">Profil</RouterLink>
+        <button type="button" class="nav-logout" @click="onLogout">Logout</button>
+      </template>
+      <template v-else>
+        <RouterLink to="/login">Login</RouterLink>
+        <RouterLink to="/register">Registrieren</RouterLink>
+      </template>
     </nav>
   </header>
   <RouterView />
@@ -26,8 +48,14 @@ nav,
 footer {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 1rem;
   padding: 1rem;
+}
+.nav-logout {
+  font: inherit;
+  padding: 0.2rem 0.5rem;
+  cursor: pointer;
 }
 footer {
   margin-top: 2rem;
