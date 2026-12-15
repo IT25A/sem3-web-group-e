@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { listStudents, getStudent, createStudent, updateStudent, deleteStudent } from '../students'
+import {
+  listStudents,
+  getStudent,
+  createStudent,
+  updateStudent,
+  deleteStudent,
+  addStudentEntry,
+} from '../students'
 
 describe('students (Mock)', () => {
   it('filtert nach Klasse und paginiert', async () => {
@@ -27,5 +34,19 @@ describe('students (Mock)', () => {
     expect((await getStudent(created.id)).name).toBe('Dora X')
     await deleteStudent(created.id)
     await expect(getStudent(created.id)).rejects.toThrow('Nicht gefunden')
+  })
+
+  it('fügt einem Schüler einen Eintrag hinzu', async () => {
+    const entry = await addStudentEntry(1, {
+      type: 'Bemerkung',
+      date: '2026-12-15',
+      note: 'Hausaufgaben nachgereicht',
+    })
+    expect(entry.id).toBeGreaterThan(0)
+    const student = await getStudent(1)
+    expect(student.entries.some((e) => e.note === 'Hausaufgaben nachgereicht')).toBe(true)
+    await expect(
+      addStudentEntry(9999, { type: 'Note', date: '2026-12-15', note: 'Test' }),
+    ).rejects.toThrow('Nicht gefunden')
   })
 })
