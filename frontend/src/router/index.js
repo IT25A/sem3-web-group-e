@@ -1,16 +1,26 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { isAuthenticated } from '../stores/auth'
 
 /**
- * Platzhalter-Routen gemäß docs/requirements-matrix.md (12 Unterseiten).
- * Pfade/Titel werden angepasst, sobald das Thema feststeht.
+ * Routen gemäß docs/requirements-matrix.md (12 Unterseiten).
  * `meta.requiresAuth` markiert geschützte Seiten (Guard unten).
  */
 const placeholder = () => import('../views/PlaceholderView.vue')
 
 export const routes = [
   { path: '/', name: 'home', component: placeholder, meta: { title: 'Start' } },
-  { path: '/login', name: 'login', component: placeholder, meta: { title: 'Login' } },
-  { path: '/register', name: 'register', component: placeholder, meta: { title: 'Registrierung' } },
+  {
+    path: '/login',
+    name: 'login',
+    component: () => import('../views/LoginView.vue'),
+    meta: { title: 'Login' },
+  },
+  {
+    path: '/register',
+    name: 'register',
+    component: () => import('../views/RegisterView.vue'),
+    meta: { title: 'Registrierung' },
+  },
   {
     path: '/students',
     name: 'students',
@@ -44,7 +54,7 @@ export const routes = [
   {
     path: '/profile',
     name: 'profile',
-    component: placeholder,
+    component: () => import('../views/ProfileView.vue'),
     meta: { title: 'Profil', requiresAuth: true },
   },
   { path: '/stats', name: 'stats', component: placeholder, meta: { title: 'Statistik' } },
@@ -63,9 +73,11 @@ const router = createRouter({
   routes,
 })
 
-// TODO(learn): Navigation Guard – geschützte Routen nur mit Login (Vue-Router-Konzept).
 router.beforeEach((to) => {
   document.title = `${to.meta.title ?? ''} – Klassenbuch`
+  if (to.meta.requiresAuth && !isAuthenticated.value) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
 })
 
 export default router
