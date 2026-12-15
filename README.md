@@ -8,7 +8,7 @@ Kombinierte Laborarbeit für die Modulteile **Webprogrammierung** (Single Page A
 _TODO: Welches Problem löst die Anwendung, wer ist die Zielgruppe und warum eignet sie sich als Web-App mit eigener Web-API?_
 
 ## Repository-Struktur
-- `frontend/` – Single-Page-Application (Framework: `_TODO_`)
+- `frontend/` – Single-Page-Application (Framework: **Vue 3** + Vue Router, Vite)
 - `backend/` – HTTP Web-API (Framework & Schnittstelle: `_TODO_`)
 - `docs/` – Projektdokumentation & Prüfungsvorbereitung:
   - [`docs/vorbereitung.md`](./docs/vorbereitung.md) – Vollständige Prüfungs-Checkliste (Kano-Modell) & Zeitplan
@@ -36,10 +36,11 @@ npm install
 ```bash
 cd frontend
 npm install
-# _TODO: Startbefehl (z. B. npm run dev)
+npm run dev
 ```
 
 ### Tests & Coverage (Ziel: ≥ 30 % Line-Coverage)
 ```bash
-# _TODO: Test- & Coverage-Befehle für backend/ und frontend/
+# Frontend: cd frontend; npm run test:coverage
+# _TODO: Backend
 ```
