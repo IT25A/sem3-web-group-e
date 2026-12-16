@@ -32,7 +32,7 @@ onMounted(load)
     <h1>SchulKompass</h1>
     <p>Digitale Schülerverwaltung: Schüler erfassen, filtern und Schüler-Einträge pflegen.</p>
 
-    <p v-if="loading">Lade …</p>
+    <p v-if="loading" role="status">Lade …</p>
     <p v-else-if="error" class="error" role="alert">{{ error }}</p>
     <template v-else>
       <section class="kpis" aria-label="Kennzahlen">
@@ -89,6 +89,6 @@ onMounted(load)
   font-size: 2rem;
 }
 .error {
-  color: #c62828;
+  color: var(--color-error);
 }
 </style>

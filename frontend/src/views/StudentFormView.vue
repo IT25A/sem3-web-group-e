@@ -110,7 +110,7 @@ onMounted(loadStudent)
   <main>
     <h1>{{ isEdit ? 'Schüler bearbeiten' : 'Schüler anlegen' }}</h1>
 
-    <p v-if="loading">Lade …</p>
+    <p v-if="loading" role="status">Lade …</p>
     <p v-else-if="error && isEdit && !form.name" role="alert">{{ error }}</p>
 
     <form v-else class="student-form" novalidate @submit.prevent="onSubmit">
@@ -180,6 +180,6 @@ onMounted(loadStudent)
   margin-top: 0.5rem;
 }
 .error {
-  color: #c62828;
+  color: var(--color-error);
 }
 </style>

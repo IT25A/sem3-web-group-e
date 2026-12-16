@@ -68,10 +68,13 @@ onMounted(load)
       </select>
     </form>
 
-    <p v-if="loading">Lade …</p>
+    <p v-if="loading" role="status">Lade …</p>
     <p v-else-if="error" class="error" role="alert">{{ error }}</p>
     <p v-else-if="!students.length">Keine Schüler gefunden.</p>
     <table v-else>
+      <caption class="sr-only">
+        Schülerliste
+      </caption>
       <thead>
         <tr>
           <th>Name</th>
@@ -122,6 +125,6 @@ td {
   border-bottom: 1px solid #8884;
 }
 .error {
-  color: #c62828;
+  color: var(--color-error);
 }
 </style>

@@ -30,3 +30,10 @@ Hinweise:
 - **Neu:** `getStudentStats()` in `api/students.js` (`GET /students/stats`, Mock). `HomeView` und `StatsView` nutzen jetzt diesen Endpoint statt alle Schüler mit `limit: 1000` zu laden und im Frontend zu zählen.
 - **Contract:** `docs/requirements-matrix.md` ist vollständig ausgefüllt (9 Endpoints inkl. Pfade, Bodys, Statuscodes, Wertebereiche; 12 Routen mit Endpoint-Zuordnung und Formularen). Das Backend muss `GET /students/stats` vor `GET /students/:id` registrieren.
 - **Tests:** Neuer API-Test für `getStudentStats` (31 Tests gesamt).
+
+## 2026-12-16 – Barrierefreiheit & Responsive Design (Branch `feat/frontend-a11y-responsive`)
+
+- **Kontrast (WCAG AA):** Neue Farbvariablen in `assets/main.css` (`--color-link`, `--color-error`, `--color-success`, `--color-focus`) für Light- und Dark-Mode. Das helle Grün der Links (zu geringer Kontrast auf Weiß) und das Rot der Fehlertexte (zu geringer Kontrast im Dark-Mode) wurden ersetzt. Alle Views nutzen die Variablen statt fester Hex-Werte.
+- **Tastatur:** Sichtbarer Fokus (`:focus-visible`), Skip-Link „Zum Inhalt springen“ in `App.vue`, Links sind unterstrichen (nicht nur farblich erkennbar), aktive Navigation fett (`aria-current`).
+- **Screenreader:** Ladezustände mit `role="status"`, Fehlermeldungen mit `role="alert"`, Tabellen mit `<caption class="sr-only">`.
+- **Responsive:** Weniger Seitenrand und scrollbare Tabellen unter 640 px, umbrechende Filter und Pagination, Eingabefelder überschreiten die Breite nicht.
