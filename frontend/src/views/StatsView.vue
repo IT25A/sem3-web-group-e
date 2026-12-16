@@ -1,36 +1,31 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { listStudents, STUDENT_CLASSES, STUDENT_STATUSES } from '../api/students'
+import { getStudentStats, STUDENT_CLASSES, STUDENT_STATUSES } from '../api/students'
 
-const students = ref([])
+const stats = ref(null)
 const loading = ref(false)
 const error = ref('')
 
 /** Schüleranzahl je Klasse (nur Klassen mit mindestens einem Schüler). */
 const perClass = computed(() =>
-  STUDENT_CLASSES.map((c) => ({
-    label: c,
-    count: students.value.filter((s) => s.class === c).length,
-  })).filter((row) => row.count > 0),
+  STUDENT_CLASSES.map((c) => ({ label: c, count: stats.value?.perClass[c] ?? 0 })).filter(
+    (row) => row.count > 0,
+  ),
 )
 
-/** Schüleranzahl je Anwesenheitsstatus. */
+/** Schüleranzahl je Anwesenheitswert. */
 const perStatus = computed(() =>
-  STUDENT_STATUSES.map((st) => ({
-    label: st,
-    count: students.value.filter((s) => s.status === st).length,
-  })),
+  STUDENT_STATUSES.map((st) => ({ label: st, count: stats.value?.perStatus[st] ?? 0 })),
 )
 
 const maxCount = computed(() => Math.max(1, ...perClass.value.map((r) => r.count)))
 
-/** Lädt alle Schüler für die Auswertung (GET /students). */
+/** Lädt die Auswertung (GET /students/stats). */
 async function load() {
   loading.value = true
   error.value = ''
   try {
-    const res = await listStudents({ page: 1, limit: 1000 })
-    students.value = res.items
+    stats.value = await getStudentStats()
   } catch {
     error.value = 'Statistik konnte nicht geladen werden.'
   } finally {
@@ -47,7 +42,7 @@ onMounted(load)
 
     <p v-if="loading">Lade …</p>
     <p v-else-if="error" class="error" role="alert">{{ error }}</p>
-    <p v-else-if="!students.length">Keine Daten vorhanden.</p>
+    <p v-else-if="!stats?.total">Keine Daten vorhanden.</p>
     <template v-else>
       <section aria-labelledby="class-heading">
         <h2 id="class-heading">Schüler pro Klasse</h2>

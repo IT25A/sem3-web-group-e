@@ -24,3 +24,9 @@ Hinweise:
 - **Zielgruppe:** Die Anwendung ist auf die Sekundarstufe I (Klassen 7 bis 10) ausgerichtet.
 - **Anwesenheit:** `STUDENT_STATUSES` in `api/students.js` ist jetzt `anwesend`, `krank`, `entschuldigt`, `unentschuldigt` (vorher `anwesend`, `beurlaubt`, `abwesend`). Das Feld heißt in der UI „Anwesenheit (heute)“. Mock-Daten, Formular, Filter, Detailseite, Startseite („heute nicht anwesend“) und Statistik wurden angepasst.
 - **Contract-Hinweis fürs Backend:** Das Feld `status` akzeptiert genau diese vier Werte.
+
+## 2026-12-16 – Stats-Endpoint (#9) & ausgefüllte Contract-Matrix
+
+- **Neu:** `getStudentStats()` in `api/students.js` (`GET /students/stats`, Mock). `HomeView` und `StatsView` nutzen jetzt diesen Endpoint statt alle Schüler mit `limit: 1000` zu laden und im Frontend zu zählen.
+- **Contract:** `docs/requirements-matrix.md` ist vollständig ausgefüllt (9 Endpoints inkl. Pfade, Bodys, Statuscodes, Wertebereiche; 12 Routen mit Endpoint-Zuordnung und Formularen). Das Backend muss `GET /students/stats` vor `GET /students/:id` registrieren.
+- **Tests:** Neuer API-Test für `getStudentStats` (31 Tests gesamt).

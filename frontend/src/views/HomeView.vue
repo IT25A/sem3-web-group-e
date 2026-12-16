@@ -1,26 +1,22 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
-import { listStudents } from '../api/students'
+import { onMounted, ref } from 'vue'
+import { getStudentStats } from '../api/students'
 
-const students = ref([])
+const latest = ref([])
 const total = ref(0)
+const absentCount = ref(0)
 const loading = ref(false)
 const error = ref('')
 
-/** Anzahl der Schüler, die heute nicht anwesend sind. */
-const absentCount = computed(() => students.value.filter((s) => s.status !== 'anwesend').length)
-
-/** Die zuletzt angelegten Schüler (höchste IDs zuerst). */
-const latest = computed(() => [...students.value].sort((a, b) => b.id - a.id).slice(0, 5))
-
-/** Lädt die Daten für die Dashboard-Kennzahlen (GET /students). */
+/** Lädt die Dashboard-Kennzahlen (GET /students/stats). */
 async function load() {
   loading.value = true
   error.value = ''
   try {
-    const res = await listStudents({ page: 1, limit: 1000 })
-    students.value = res.items
+    const res = await getStudentStats()
     total.value = res.total
+    absentCount.value = res.notPresent
+    latest.value = res.latest
   } catch {
     error.value = 'Übersicht konnte nicht geladen werden.'
   } finally {
