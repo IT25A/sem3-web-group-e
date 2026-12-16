@@ -1,12 +1,20 @@
 # Webprogrammierung & API-Entwicklung (WiSe 2026)
 
-> **Projekt:** Digitales Klassenbuch · **Team:** Anes Rebahi, Friedrich Graetz, Amir Al-Yusufi · **Abgabe:** So, 20.12.2026, 23:59
+> **Projekt:** Schülerverwaltung · **Team:** Anes Rebahi, Friedrich Graetz, Amir Al-Yusufi · **Abgabe:** So, 20.12.2026, 23:59
 
 Kombinierte Laborarbeit für die Modulteile **Webprogrammierung** (Single Page Application) und **API-Entwicklung** (HTTP Web-API) in einem Mono-Repository.
 
 ## Kurzbeschreibung
-_TODO: Welches Problem löst die Anwendung, wer ist die Zielgruppe und warum eignet sie sich als Web-App mit eigener Web-API?_
+Die Anwendung ist eine webbasierte Schülerverwaltung. Sie ersetzt verstreute Excel-Listen und Zettelwirtschaft durch einen zentralen, durchsuchbaren Datenbestand. Schülerinnen und Schüler lassen sich dort erfassen, filtern, einsehen, bearbeiten und löschen. Zusätzlich können Nutzer sich Einträge lokal als persönliche Merkliste speichern.
 
+Zielgruppe: Lehrkräfte, Sekretariate und Schulleitungen, die schnell und zuverlässig auf Schülerdaten zugreifen müssen. Der Zugriff erfolgt geschützt über Registrierung und Login.
+
+Warum Web-App mit eigener Web-API?
+
+Zentrale Datenhaltung: Mehrere Nutzer arbeiten gleichzeitig auf demselben, stets aktuellen Datenbestand, ohne Installation und unabhängig vom Betriebssystem.
+Klare Trennung von Oberfläche und Logik: Die Vue-3-SPA (Frontend) kommuniziert ausschließlich über die eigene REST-Web-API (Backend). Validierung, Authentifizierung sowie Pagination und Filterung liegen serverseitig. Das erhöht die Sicherheit, Wartbarkeit und Testbarkeit.
+Wiederverwendbarkeit: Die dokumentierte API kann später von weiteren Clients (z. B. Mobile-App oder andere Systeme) genutzt werden.
+Gute Nutzererfahrung: Die SPA reagiert ohne Seiten-Reloads schnell, und lokale Daten (Merkliste, Einstellungen) bleiben dank Browser-Storage auch ohne Server-Roundtrip verfügbar.
 ## Repository-Struktur
 - `frontend/` – Single-Page-Application (Framework: **Vue 3** + Vue Router, Vite)
 - `backend/` – HTTP Web-API (Framework & Schnittstelle: `_TODO_`)
