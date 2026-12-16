@@ -17,13 +17,20 @@ SchulKompass ist eine webbasierte Schülerverwaltung für die Sekundarstufe I (K
   - [`docs/code-style.md`](./docs/code-style.md) – Code-Style, Pflicht-Doc-Kommentare, HTML/CSS/JS-Standards, Tests
   - [`docs/team-workflow.md`](./docs/team-workflow.md) – Git-Workflow, Aufgabenverteilung & Abnahme-Konventionen
   - [`docs/wissenschaftlicher-text-gliederung.md`](./docs/wissenschaftlicher-text-gliederung.md) – Gliederung für den gemeinsamen Text (≥ 1800 Wörter)
+  - [`docs/frontend-changelog.md`](./docs/frontend-changelog.md) – Änderungsprotokoll des Frontends
 - `.github/` – Pull-Request-Checkliste
+
+## Funktionsumfang (Frontend)
+- **12 Unterseiten + 404-Fallback:** Startseite (Dashboard), Schülerliste, Detailansicht, Anlegen/Bearbeiten, Statistik, lokale Notizen, Login, Registrierung, Profil, Info (API-Status) und Impressum (siehe [`docs/requirements-matrix.md`](./docs/requirements-matrix.md)).
+- **Schüler-CRUD & Einträge:** Schüler anlegen, anzeigen, bearbeiten und löschen sowie Schüler-Einträge (Fehlzeit, Note, Bemerkung) erfassen; Liste mit Pagination und 3 kombinierbaren Filtern (Name, Klasse, Anwesenheit).
+- **Lokale Persistenz & Auth:** Notizen-CRUD und Dark-Mode-Einstellung im `localStorage`, Authentifizierung mit geschützten Routen (`requiresAuth`).
+- **Barrierefreiheit & Responsive Design:** WCAG-AA-Kontrastvariablen, Skip-Link, sichtbarer Tastaturfokus, ARIA-Attribute und Layout-Anpassung unter 640 px.
 
 ## Voraussetzungen
 - **Node.js:** v26 (siehe [`.nvmrc`](./.nvmrc))
 - **npm:** installiert mit Node.js
 
-## Setup & Starten *(nach Framework-Wahl ausfüllen)*
+## Setup & Starten
 
 ### Backend (`backend/`)
 ```bash
@@ -36,8 +43,14 @@ npm install
 ```bash
 cd frontend
 npm install
-npm run dev
+npm run dev      # Entwicklungsserver (Vite)
+npm run build    # Produktions-Build
+npm run lint     # Linter (Oxlint + ESLint)
 ```
+
+**Mock-Modus & Demo-Zugang:**
+- Das Frontend läuft standardmäßig mit lokalen Mock-Daten (`VITE_USE_MOCK=true`). Zum Umschalten auf die echte Web-API kann [`frontend/.env.example`](./frontend/.env.example) nach `frontend/.env` kopiert und `VITE_USE_MOCK=false` (sowie `VITE_API_BASE_URL`) gesetzt werden.
+- **Demo-Login (im Mock-Modus):** `lehrer@schule.de` / `schulkompass123` (Alternativ ist eine neue Registrierung unter `/register` möglich).
 
 ### Tests & Coverage (Ziel: ≥ 30 % Line-Coverage)
 ```bash

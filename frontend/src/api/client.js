@@ -1,5 +1,11 @@
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000/api'
 
+/**
+ * Steuert zentral, ob die API-Module Mock-Daten liefern (`VITE_USE_MOCK !== 'false'`).
+ * @type {boolean}
+ */
+export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
+
 /** Fehler mit HTTP-Status, damit die UI auf 401/404 etc. reagieren kann. */
 export class ApiError extends Error {
   /**

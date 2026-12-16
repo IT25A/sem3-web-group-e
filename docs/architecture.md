@@ -15,7 +15,7 @@
 +-----------------------+                         +-----------------------+                       +-------------------+
 ```
 
-- **Frontend-Framework:** `_TODO_`
+- **Frontend-Framework:** Vue 3 (Composition API) + Vue Router + Vite
 - **Backend-Framework & API-Technologie:** `_TODO_` (REST / GraphQL)
 - **Datenbank:** `_TODO_` (z. B. SQLite / PostgreSQL)
 
@@ -69,8 +69,8 @@
 - **Filter:** Mindestens 3 kombinierbare Filter-Eigenschaften auf einem Datensatz (z. B. `?category=...&status=...&search=...`).
 
 ### 4.4 Client-seitige Persistenz (CRUD)
-- **Technologie:** `_TODO_` (IndexedDB / LocalStorage / SessionStorage).
-- **Anwendungsfall:** `_TODO_` (Create, Read, Update, Delete im Frontend klar beschreiben).
+- **Technologie:** `localStorage` (Browser-Storage).
+- **Anwendungsfall:** Vollständiges CRUD für lokale Lehrer-Notizen auf `/saved` (Schlüssel `schulkompass.notes`) sowie Speicherung der Dark-Mode-Einstellung (`schulkompass.theme`) und der Client-Session (`schulkompass.auth`).
 
 ---
 
@@ -79,6 +79,6 @@
 | Nr. | Entscheidung | Begründung | Verworfene Alternative(n) |
 |---|---|---|---|
 | ADR-01 | Mono-Repo (`frontend/` + `backend/`) | Gemeinsame Versionierung, einheitlicher Abgabe-Commit | Zwei getrennte Repositories |
-| ADR-02 | `_TODO_ Frontend-Framework` | `_TODO_` | `_TODO_` |
+| ADR-02 | Vue 3 + Vite + Vue Router (SPA) | Schnelle Entwicklung, reaktive Komponenten, integriertes Routing inkl. Auth-Guards | React / reines Vanilla-JS |
 | ADR-03 | `_TODO_ API-Technologie & Backend` | `_TODO_` | `_TODO_` |
 | ADR-04 | `_TODO_ Datenbank` | `_TODO_` | `_TODO_` |
