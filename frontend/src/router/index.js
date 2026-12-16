@@ -92,7 +92,7 @@ const router = createRouter({
 })
 
 router.beforeEach((to) => {
-  document.title = `${to.meta.title ?? ''} – Klassenbuch`
+  document.title = `${to.meta.title ?? ''} – SchulKompass`
   if (to.meta.requiresAuth && !isAuthenticated.value) {
     return { name: 'login', query: { redirect: to.fullPath } }
   }

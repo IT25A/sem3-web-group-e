@@ -30,7 +30,7 @@ describe('notes storage', () => {
   })
 
   it('liefert leeres Array bei ungültigem JSON im LocalStorage', () => {
-    localStorage.setItem('klassenbuch.notes', '{kaputt')
+    localStorage.setItem('schulkompass.notes', '{kaputt')
     expect(listNotes()).toEqual([])
   })
 

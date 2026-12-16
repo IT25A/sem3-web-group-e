@@ -22,7 +22,7 @@ describe('auth store', () => {
     expect(isAuthenticated.value).toBe(true)
     expect(getToken()).toBe('tok-123')
     expect(authState.user).toEqual(user)
-    expect(JSON.parse(localStorage.getItem('klassenbuch.auth'))).toEqual({
+    expect(JSON.parse(localStorage.getItem('schulkompass.auth'))).toEqual({
       user,
       token: 'tok-123',
     })
@@ -30,6 +30,6 @@ describe('auth store', () => {
     clearSession()
     expect(isAuthenticated.value).toBe(false)
     expect(getToken()).toBeNull()
-    expect(localStorage.getItem('klassenbuch.auth')).toBeNull()
+    expect(localStorage.getItem('schulkompass.auth')).toBeNull()
   })
 })

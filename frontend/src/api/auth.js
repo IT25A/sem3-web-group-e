@@ -12,7 +12,7 @@ const mockUsers = [
     email: 'lehrer@schule.de',
     subject: 'Mathematik',
     role: 'Lehrer',
-    password: 'klassenbuch123',
+    password: 'schulkompass123',
   },
 ]
 

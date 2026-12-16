@@ -7,8 +7,8 @@ const total = ref(0)
 const loading = ref(false)
 const error = ref('')
 
-/** Anzahl der aktuell abwesenden Schüler. */
-const absentCount = computed(() => students.value.filter((s) => s.status === 'abwesend').length)
+/** Anzahl der Schüler, die heute nicht anwesend sind. */
+const absentCount = computed(() => students.value.filter((s) => s.status !== 'anwesend').length)
 
 /** Die zuletzt angelegten Schüler (höchste IDs zuerst). */
 const latest = computed(() => [...students.value].sort((a, b) => b.id - a.id).slice(0, 5))
@@ -33,8 +33,8 @@ onMounted(load)
 
 <template>
   <main>
-    <h1>Klassenbuch</h1>
-    <p>Digitale Schülerverwaltung: Schüler erfassen, filtern und Klassenbuch-Einträge pflegen.</p>
+    <h1>SchulKompass</h1>
+    <p>Digitale Schülerverwaltung: Schüler erfassen, filtern und Schüler-Einträge pflegen.</p>
 
     <p v-if="loading">Lade …</p>
     <p v-else-if="error" class="error" role="alert">{{ error }}</p>
@@ -46,7 +46,7 @@ onMounted(load)
         </div>
         <div class="kpi">
           <strong data-test="absent">{{ absentCount }}</strong>
-          <span>aktuell abwesend</span>
+          <span>heute nicht anwesend</span>
         </div>
       </section>
 

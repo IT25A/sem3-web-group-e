@@ -39,7 +39,7 @@ function validate() {
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return 'Bitte eine gültige E-Mail-Adresse angeben.'
   }
-  if (!form.status) return 'Bitte einen Status auswählen.'
+  if (!form.status) return 'Bitte die Anwesenheit auswählen.'
   return ''
 }
 
@@ -140,7 +140,7 @@ onMounted(loadStudent)
       </div>
 
       <div class="field">
-        <label for="student-status">Status *</label>
+        <label for="student-status">Anwesenheit (heute) *</label>
         <select id="student-status" v-model="form.status" required>
           <option v-for="st in STUDENT_STATUSES" :key="st" :value="st">{{ st }}</option>
         </select>

@@ -66,11 +66,11 @@ onMounted(load)
       </section>
 
       <section aria-labelledby="status-heading">
-        <h2 id="status-heading">Anwesenheit</h2>
+        <h2 id="status-heading">Anwesenheit (heute)</h2>
         <table>
           <thead>
             <tr>
-              <th>Status</th>
+              <th>Anwesenheit</th>
               <th>Anzahl</th>
             </tr>
           </thead>

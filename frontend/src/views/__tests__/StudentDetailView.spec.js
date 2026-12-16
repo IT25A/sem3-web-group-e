@@ -31,7 +31,7 @@ describe('StudentDetailView', () => {
     expect(wrapper.text()).toContain('Referat sehr gut gehalten')
   })
 
-  it('legt einen neuen Klassenbuch-Eintrag an und zeigt ihn an', async () => {
+  it('legt einen neuen Schüler-Eintrag an und zeigt ihn an', async () => {
     const spy = vi.spyOn(studentsApi, 'addStudentEntry').mockResolvedValue({
       id: 99,
       type: 'Note',
