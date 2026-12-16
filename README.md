@@ -5,19 +5,8 @@
 Kombinierte Laborarbeit für die Modulteile **Webprogrammierung** (Single Page Application) und **API-Entwicklung** (HTTP Web-API) in einem Mono-Repository.
 
 ## Kurzbeschreibung
-Die Anwendung ist eine webbasierte Schülerverwaltung. Sie ersetzt verstreute Excel-Listen und Zettelwirtschaft durch einen zentralen, durchsuchbaren Datenbestand. Schülerinnen und Schüler lassen sich dort erfassen, filtern, einsehen, bearbeiten und löschen. Zusätzlich können Nutzer sich Einträge lokal als persönliche Merkliste speichern.
+Die Anwendung ist eine webbasierte Schülerverwaltung, die verstreute Excel-Listen und Zettelwirtschaft durch einen zentralen, durchsuchbaren Datenbestand ersetzt. Schülerinnen und Schüler lassen sich darin erfassen, filtern, einsehen, bearbeiten und löschen, und einzelne Einträge können zusätzlich lokal als persönliche Merkliste gespeichert werden. Zielgruppe sind Lehrkräfte, Sekretariate und Schulleitungen, die schnell und zuverlässig auf Schülerdaten zugreifen müssen. Der Zugriff ist über Registrierung und Login geschützt. Als Web-App mit eigener Web-API eignet sich die Lösung, weil mehrere Nutzer ohne Installation und unabhängig vom Betriebssystem gleichzeitig auf denselben, stets aktuellen Datenbestand zugreifen können. Die Vue-3-Single-Page-Application kommuniziert dabei ausschließlich über die eigene REST-Schnittstelle mit dem Backend. Validierung, Authentifizierung, Pagination und Filterung liegen serverseitig, was Sicherheit, Wartbarkeit und Testbarkeit erhöht. Die klare Trennung von Oberfläche und Logik ermöglicht es außerdem, die API später für weitere Clients wiederzuverwenden. Lokal gespeicherte Daten wie die Merkliste und Einstellungen bleiben dank Browser-Storage ohne Server-Roundtrip verfügbar.
 
-Zielgruppe: Lehrkräfte, Sekretariate und Schulleitungen, die schnell und zuverlässig auf Schülerdaten zugreifen müssen. Der Zugriff erfolgt geschützt über Registrierung und Login.
-
-Warum Web-App mit eigener Web-API?
-
-Zentrale Datenhaltung: Mehrere Nutzer arbeiten gleichzeitig auf demselben, stets aktuellen Datenbestand, ohne Installation und unabhängig vom Betriebssystem.
-
-Klare Trennung von Oberfläche und Logik: Die Vue-3-SPA (Frontend) kommuniziert ausschließlich über die eigene REST-Web-API (Backend). Validierung, Authentifizierung sowie Pagination und Filterung liegen serverseitig. Das erhöht die Sicherheit, Wartbarkeit und Testbarkeit.
-
-Wiederverwendbarkeit: Die dokumentierte API kann später von weiteren Clients (z. B. Mobile-App oder andere Systeme) genutzt werden.
-
-Gute Nutzererfahrung: Die SPA reagiert ohne Seiten-Reloads schnell, und lokale Daten (Merkliste, Einstellungen) bleiben dank Browser-Storage auch ohne Server-Roundtrip verfügbar.
 ## Repository-Struktur
 - `frontend/` – Single-Page-Application (Framework: **Vue 3** + Vue Router, Vite)
 - `backend/` – HTTP Web-API (Framework & Schnittstelle: `_TODO_`)
