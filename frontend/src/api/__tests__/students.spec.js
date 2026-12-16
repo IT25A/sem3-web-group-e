@@ -6,6 +6,7 @@ import {
   updateStudent,
   deleteStudent,
   addStudentEntry,
+  getStudentStats,
 } from '../students'
 
 describe('students (Mock)', () => {
@@ -48,5 +49,12 @@ describe('students (Mock)', () => {
     await expect(
       addStudentEntry(9999, { type: 'Note', date: '2026-12-15', note: 'Test' }),
     ).rejects.toThrow('Nicht gefunden')
+  })
+  it('liefert Kennzahlen für Startseite und Statistik', async () => {
+    const stats = await getStudentStats()
+    expect(stats.total).toBeGreaterThan(0)
+    expect(stats.perClass['10a']).toBeGreaterThan(0)
+    expect(Object.values(stats.perStatus).reduce((a, b) => a + b, 0)).toBe(stats.total)
+    expect(stats.latest.length).toBeLessThanOrEqual(5)
   })
 })

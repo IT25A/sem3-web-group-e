@@ -221,6 +221,27 @@ export async function listStudents({ page = 1, limit = 10, ...filter } = {}) {
 }
 
 /**
+ * Kennzahlen für Startseite und Statistik (GET /students/stats).
+ * @returns {Promise<{total: number, notPresent: number, perClass: Record<string, number>, perStatus: Record<string, number>, latest: Student[]}>}
+ */
+export async function getStudentStats() {
+  if (!USE_MOCK) return request('/students/stats', { token: getToken() ?? undefined })
+  const perClass = {}
+  const perStatus = Object.fromEntries(STUDENT_STATUSES.map((st) => [st, 0]))
+  for (const s of mockStudents) {
+    perClass[s.class] = (perClass[s.class] ?? 0) + 1
+    perStatus[s.status] = (perStatus[s.status] ?? 0) + 1
+  }
+  return {
+    total: mockStudents.length,
+    notPresent: mockStudents.filter((s) => s.status !== 'anwesend').length,
+    perClass,
+    perStatus,
+    latest: [...mockStudents].sort((a, b) => b.id - a.id).slice(0, 5),
+  }
+}
+
+/**
  * Einzelnen Schüler inkl. Schüler-Einträgen laden (GET /students/:id).
  * @param {number} id
  * @returns {Promise<Student & {entries: StudentEntry[]}>}

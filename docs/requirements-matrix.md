@@ -1,6 +1,10 @@
 # Anforderungs- & Contract-Matrix (3 Personen, kombinierte Abgabe)
 
 > Dieses Dokument dient ab Tag 1 als **verbindlicher API-Contract** zwischen `frontend/` und `backend/` sowie als **Abnahme-Nachweis** aller quantitativen Prüfungskriterien.
+>
+> **Projekt:** SchulKompass – Schülerverwaltung für die Sekundarstufe I (Klassen 7 bis 10).  
+> **Basis-URL:** `http://localhost:3000/api` (konfigurierbar über `VITE_API_BASE_URL`). Format: JSON. Geschützte Endpoints erwarten `Authorization: Bearer <token>`.  
+> **Status-Legende:** ✅ fertig · 🟨 Frontend fertig (Mock), Backend offen · ⬜ offen
 
 ---
 
@@ -11,15 +15,22 @@
 
 | # | Methode & Pfad | Beschreibung | Prüfungskriterium (CRUD / Auth / Reg / Filter+Page) | Statuscodes | Genutzt auf Frontend-Seite(n) | Verantwortlich | Status |
 |---|---|---|---|---|---|---|---|
-| 1 | `POST /api/...` | *TODO (z. B. Registrierung)* | Registrierung | `201, 400, 409` | *TODO (#...)* | Person A / B | ⬜ |
-| 2 | `POST /api/...` | *TODO (z. B. Login / Session)* | Auth | `200, 401` | *TODO (#...)* | Person A / B | ⬜ |
-| 3 | `GET /api/...` | *TODO (Liste mit Pagination & Filter)* | Read (List), Pagination, Filter (≥ 3 Felder) | `200, 400` | *TODO (#...)* | Person A / B | ⬜ |
-| 4 | `GET /api/.../:id` | *TODO (Einzelressource)* | Read (Detail) | `200, 404` | *TODO (#...)* | Person A / B | ⬜ |
-| 5 | `POST /api/...` | *TODO (Ressource erstellen)* | Create, Auth | `201, 400, 401` | *TODO (#...)* | Person A / B | ⬜ |
-| 6 | `PUT/PATCH /api/.../:id` | *TODO (Ressource aktualisieren)* | Update, Auth | `200, 400, 401, 404` | *TODO (#...)* | Person A / B | ⬜ |
-| 7 | `DELETE /api/.../:id` | *TODO (Ressource löschen)* | Delete, Auth | `200/204, 401, 404` | *TODO (#...)* | Person A / B | ⬜ |
-| 8 | `GET /api/...` | *TODO (z. B. Kategorien / Profil / Stats)* | Read / Auth | `200, 401` | *TODO (#...)* | Person A / B | ⬜ |
-| 9 | `POST/PATCH /api/...` | *TODO (z. B. Sekundärressource / Aktion)* | Create/Update | `200/201, 400` | *TODO (#...)* | Person A / B | ⬜ |
+| 1 | `POST /api/auth/register` | Lehrkraft registrieren. Body: `name, email, subject, password`. Antwort: `{token, user}` | Registrierung | `201, 400, 409` | `/register` (#3) | Person A / B | 🟨 |
+| 2 | `POST /api/auth/login` | Anmeldung. Body: `email, password`. Antwort: `{token, user}` | Auth | `200, 401` | `/login` (#2) | Person A / B | 🟨 |
+| 3 | `GET /api/students` | Schülerliste. Query: `page, limit, class, name, status`. Antwort: `{items, page, limit, total}` | Read (List), Pagination, Filter (3 Felder: Klasse, Name, Anwesenheit) | `200, 400` | `/students` (#4), `/about` (API-Status, #11) | Person A / B | 🟨 |
+| 4 | `GET /api/students/:id` | Einzelner Schüler inkl. `entries` (Klassenbuch-Einträge) | Read (Detail) | `200, 404` | `/students/:id` (#6), `/students/:id/edit` (#7) | Person A / B | 🟨 |
+| 5 | `POST /api/students` | Schüler anlegen. Body: `name, class, birthdate, email, status` | Create, Auth | `201, 400, 401` | `/students/new` (#5) | Person A / B | 🟨 |
+| 6 | `PUT /api/students/:id` | Schüler ändern. Body wie #5 | Update, Auth | `200, 400, 401, 404` | `/students/:id/edit` (#7) | Person A / B | 🟨 |
+| 7 | `DELETE /api/students/:id` | Schüler löschen (inkl. Einträge) | Delete, Auth | `204, 401, 404` | `/students` (#4), `/students/:id` (#6) | Person A / B | 🟨 |
+| 8 | `POST /api/students/:id/entries` | Eintrag anlegen. Body: `type (Fehlzeit/Note/Bemerkung), date, note` | Create (Sekundärressource), Auth | `201, 400, 401, 404` | `/students/:id` (#6) | Person A / B | 🟨 |
+| 9 | `GET /api/students/stats` | Kennzahlen: `total, notPresent, perClass, perStatus, latest` (5 neueste Schüler) | Read (Aggregation) | `200` | `/` (#1), `/stats` (#10) | Person A / B | 🟨 |
+
+**Wertebereiche (Contract):**
+- `class`: `7a`–`7c`, `8a`–`8c`, `9a`–`9c`, `10a`–`10c`
+- `status` (Anwesenheit heute): `anwesend`, `krank`, `entschuldigt`, `unentschuldigt`
+- `type` (Eintrag): `Fehlzeit`, `Note`, `Bemerkung`
+
+> **Hinweis Routing:** `GET /api/students/stats` muss im Backend **vor** `GET /api/students/:id` registriert werden.
 
 ---
 
@@ -29,18 +40,20 @@
 
 | # | Route (Pfad) | Zweck / Inhalt | Verwendete API-Interaktionen (Endpoint #) | Formular (> 3 Felder) / Client-Storage (CRUD) | Verantwortlich | Status |
 |---|---|---|---|---|---|---|
-| 1 | `/` | *TODO (Startseite / Dashboard)* | *TODO* | *TODO* | Person B / C | ⬜ |
-| 2 | `/login` | *TODO (Anmeldung)* | *TODO* | *TODO* | Person B | ⬜ |
-| 3 | `/register` | *TODO (Registrierung)* | *TODO* | Formular prüfen (≥ 4 Felder?) | Person B | ⬜ |
-| 4 | `/items` | *TODO (Übersicht + Pagination + 3-Filter)* | *TODO* | *TODO* | Person B | ⬜ |
-| 5 | `/items/new` | *TODO (Erstellen-Formular)* | *TODO* | Formular (> 3 Felder) | Person B | ⬜ |
-| 6 | `/items/:id` | *TODO (Detailansicht)* | *TODO* | *TODO* | Person B | ⬜ |
-| 7 | `/items/:id/edit` | *TODO (Bearbeiten)* | *TODO* | Formular (> 3 Felder) | Person B | ⬜ |
-| 8 | `/saved` | *TODO (Lokale Merkliste / Entwürfe)* | *TODO* | Client-Storage CRUD | Person C | ⬜ |
-| 9 | `/profile` | *TODO (Benutzerprofil / Einstellungen)* | *TODO* | Theme/Settings in Storage | Person C | ⬜ |
-| 10 | `/stats` | *TODO (Auswertung / Übersicht)* | *TODO* | *TODO* | Person C | ⬜ |
-| 11 | `/about` | *TODO (Info / Hilfe / API-Status)* | *TODO* | *TODO* | Person C | ⬜ |
-| 12 | `/imprint` *(oder Fachroute)* | *TODO (12. Fach-Unterseite)* | *TODO* | *TODO* | Person B / C | ⬜ |
+| 1 | `/` | Dashboard: Kennzahlen, zuletzt angelegte Schüler, Schnellzugriff | #9 | – | Person B / C | ✅ |
+| 2 | `/login` | Anmeldung | #2 | Formular (2 Felder) | Person B | ✅ |
+| 3 | `/register` | Registrierung | #1 | Formular (5 Felder) mit Validierung | Person B | ✅ |
+| 4 | `/students` | Schülerliste mit Pagination + 3 Filtern, Löschen | #3, #7 | – | Person B | ✅ |
+| 5 | `/students/new` | Schüler anlegen (Auth) | #5 | Formular (5 Felder) | Person B | ✅ |
+| 6 | `/students/:id` | Detail inkl. Einträge (Fehlzeit/Note/Bemerkung), Löschen | #4, #7, #8 | Eintrags-Formular (3 Felder) | Person B | ✅ |
+| 7 | `/students/:id/edit` | Schüler bearbeiten (Auth) | #4, #6 | Formular (5 Felder) | Person B | ✅ |
+| 8 | `/saved` | Lokale Notizen (Erstellen, Lesen, Ändern, Löschen) | – | Client-Storage CRUD (`localStorage`, Schlüssel `schulkompass.notes`), Formular (3 Felder) | Person C | ✅ |
+| 9 | `/profile` | Benutzerprofil (Auth), Dark-Mode-Einstellung, Logout | – | Theme in `localStorage` (`schulkompass.theme`) | Person C | ✅ |
+| 10 | `/stats` | Auswertung: Schüler pro Klasse (Balkendiagramm), Anwesenheit | #9 | – | Person C | ✅ |
+| 11 | `/about` | Info zum Projekt, API-Status (online/offline) | #3 | – | Person C | ✅ |
+| 12 | `/imprint` | Impressum | – | – | Person B / C | ✅ |
+
+> Zusätzlich: `/:pathMatch(.*)*` → 404-Seite. Geschützte Routen (`requiresAuth`): `/students/new`, `/students/:id/edit`, `/profile`.
 
 ---
 
