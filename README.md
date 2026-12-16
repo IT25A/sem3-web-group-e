@@ -1,6 +1,6 @@
 # Webprogrammierung & API-Entwicklung (WiSe 2026)
 
-> **Projektname:** `_TODO_` · **Team:** Anes Rebahi, Friedrich Graetz, Amir Al-Yusufi · **Abgabe:** So, 20.12.2026, 23:59
+> **Projekt:** Digitales Klassenbuch · **Team:** Anes Rebahi, Friedrich Graetz, Amir Al-Yusufi · **Abgabe:** So, 20.12.2026, 23:59
 
 Kombinierte Laborarbeit für die Modulteile **Webprogrammierung** (Single Page Application) und **API-Entwicklung** (HTTP Web-API) in einem Mono-Repository.
 
