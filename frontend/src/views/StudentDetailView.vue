@@ -81,11 +81,11 @@ onMounted(load)
 
 <template>
   <main>
-    <p v-if="loading">Lade …</p>
+    <p v-if="loading" role="status">Lade …</p>
 
     <section v-else-if="error" role="alert">
       <h1>Fehler</h1>
-      <p class="error">{{ error }}</p>
+      <p class="error" role="alert">{{ error }}</p>
       <RouterLink to="/students">Zurück zur Liste</RouterLink>
     </section>
 
@@ -185,6 +185,6 @@ onMounted(load)
   padding: 0.45rem;
 }
 .error {
-  color: #c62828;
+  color: var(--color-error);
 }
 </style>

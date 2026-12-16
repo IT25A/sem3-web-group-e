@@ -40,7 +40,7 @@ onMounted(load)
   <main>
     <h1>Statistik</h1>
 
-    <p v-if="loading">Lade …</p>
+    <p v-if="loading" role="status">Lade …</p>
     <p v-else-if="error" class="error" role="alert">{{ error }}</p>
     <p v-else-if="!stats?.total">Keine Daten vorhanden.</p>
     <template v-else>
@@ -63,6 +63,9 @@ onMounted(load)
       <section aria-labelledby="status-heading">
         <h2 id="status-heading">Anwesenheit (heute)</h2>
         <table>
+          <caption class="sr-only">
+            Schüler pro Anwesenheitswert
+          </caption>
           <thead>
             <tr>
               <th>Anwesenheit</th>
@@ -113,6 +116,6 @@ td {
   border-bottom: 1px solid #8884;
 }
 .error {
-  color: #c62828;
+  color: var(--color-error);
 }
 </style>

@@ -40,9 +40,9 @@ onMounted(checkApi)
 
 <style scoped>
 .online {
-  color: #2e7d32;
+  color: var(--color-success);
 }
 .offline {
-  color: #c62828;
+  color: var(--color-error);
 }
 </style>

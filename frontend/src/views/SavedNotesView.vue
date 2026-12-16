@@ -167,6 +167,6 @@ onMounted(() => {
   margin-top: 0.5rem;
 }
 .error {
-  color: #c62828;
+  color: var(--color-error);
 }
 </style>

@@ -5,6 +5,14 @@ import { clearSession, isAuthenticated } from './stores/auth'
 
 const router = useRouter()
 
+/** Springt per Tastatur direkt zum Hauptinhalt (Skip-Link). */
+function skipToMain() {
+  const main = document.querySelector('main')
+  if (!main) return
+  main.setAttribute('tabindex', '-1')
+  main.focus()
+}
+
 /** Meldet den Benutzer über die Navigation ab und leitet zum Login weiter. */
 async function onLogout() {
   clearSession()
@@ -20,6 +28,7 @@ onMounted(() => {
 </script>
 
 <template>
+  <a href="#" class="skip-link" @click.prevent="skipToMain">Zum Inhalt springen</a>
   <header>
     <nav aria-label="Hauptnavigation">
       <RouterLink to="/">Start</RouterLink>

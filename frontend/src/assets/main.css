@@ -1,5 +1,29 @@
 @import './base.css';
 
+/* Semantische Farben mit ausreichendem Kontrast (WCAG AA) */
+:root {
+  --color-link: #00734d;
+  --color-error: #b71c1c;
+  --color-success: #1b5e20;
+  --color-focus: #1565c0;
+}
+
+:root[data-theme='dark'] {
+  --color-link: #3ddc97;
+  --color-error: #ff8a80;
+  --color-success: #81c784;
+  --color-focus: #90caf9;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --color-link: #3ddc97;
+    --color-error: #ff8a80;
+    --color-success: #81c784;
+    --color-focus: #90caf9;
+  }
+}
+
 #app {
   max-width: 1280px;
   margin: 0 auto;
@@ -8,7 +32,68 @@
 }
 
 a {
-  text-decoration: none;
-  color: hsla(160, 100%, 37%, 1);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  color: var(--color-link);
   padding: 3px;
+}
+
+/* Aktive Navigation (vom Router gesetzt) */
+a[aria-current='page'] {
+  font-weight: 700;
+}
+
+/* Sichtbarer Tastaturfokus */
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Nur für Screenreader sichtbar (z. B. Tabellen-Beschriftungen) */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Skip-Link: erscheint nur bei Tastaturfokus */
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  z-index: 10;
+  padding: 0.5rem 1rem;
+  background: var(--color-background);
+  border: 2px solid var(--color-focus);
+}
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+input,
+select,
+textarea {
+  max-width: 100%;
+  font: inherit;
+}
+
+/* Mobile: weniger Rand, Tabellen horizontal scrollbar */
+@media (max-width: 640px) {
+  #app {
+    padding: 1rem;
+  }
+  table {
+    display: block;
+    overflow-x: auto;
+  }
+  .filters,
+  .pager {
+    flex-wrap: wrap;
+  }
 }
