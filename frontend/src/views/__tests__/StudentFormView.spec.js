@@ -70,17 +70,17 @@ describe('StudentFormView', () => {
     const { wrapper, router } = await mountAt('/students/1/edit')
 
     expect(wrapper.find('h1').text()).toBe('Schüler bearbeiten')
-    expect(wrapper.find('#student-name').element.value).toBe('Apo Red')
+    expect(wrapper.find('#student-name').element.value).toBe('Lukas Bergmann')
 
-    await wrapper.find('#student-name').setValue('Apo Red Neu')
+    await wrapper.find('#student-name').setValue('Lukas Bergmann Neu')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
     expect(updateSpy).toHaveBeenCalledWith(1, {
-      name: 'Apo Red Neu',
+      name: 'Lukas Bergmann Neu',
       class: '7c',
-      birthdate: '2010-03-12',
-      email: 'apo@schule.de',
+      birthdate: '2013-03-12',
+      email: 'lukas.bergmann@schule.de',
       status: 'anwesend',
     })
     expect(router.currentRoute.value.path).toBe('/students')

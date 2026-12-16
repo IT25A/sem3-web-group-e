@@ -1,5 +1,5 @@
 ## Beschreibung
-<!-- Was wurde geändert und warum? Verweis auf Unterseite / Endpoint (z. B. Endpoint #3, Route /items). -->
+<!-- Was wurde geändert und warum? Verweis auf Unterseite / Endpoint (z. B. Endpoint #3, Route /students). -->
 
 ## Änderungstyp
 - [ ] `feat` (neues Feature / Endpoint / Unterseite)

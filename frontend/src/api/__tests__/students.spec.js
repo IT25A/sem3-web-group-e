@@ -17,8 +17,8 @@ describe('students (Mock)', () => {
   })
 
   it('filtert nach Name (ohne Groß-/Kleinschreibung)', async () => {
-    const res = await listStudents({ name: 'MESSI' })
-    expect(res.items.map((s) => s.name)).toEqual(['Lionel Messi'])
+    const res = await listStudents({ name: 'RICHTER' })
+    expect(res.items.map((s) => s.name)).toEqual(['Emilia Richter'])
   })
 
   it('legt an, ändert und löscht einen Schüler', async () => {

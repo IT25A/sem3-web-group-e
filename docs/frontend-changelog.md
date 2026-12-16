@@ -37,3 +37,11 @@ Hinweise:
 - **Tastatur:** Sichtbarer Fokus (`:focus-visible`), Skip-Link „Zum Inhalt springen“ in `App.vue`, Links sind unterstrichen (nicht nur farblich erkennbar), aktive Navigation fett (`aria-current`).
 - **Screenreader:** Ladezustände mit `role="status"`, Fehlermeldungen mit `role="alert"`, Tabellen mit `<caption class="sr-only">`.
 - **Responsive:** Weniger Seitenrand und scrollbare Tabellen unter 640 px, umbrechende Filter und Pagination, Eingabefelder überschreiten die Breite nicht.
+
+## 2026-12-16 – Mock-Schalter, realistische Mock-Daten, Tests & README-Feinschliff
+
+- **Zentraler Mock-Schalter:** `USE_MOCK` wird jetzt zentral aus `import.meta.env.VITE_USE_MOCK !== 'false'` in `api/client.js` exportiert und von `api/auth.js` sowie `api/students.js` genutzt. `frontend/.env.example` dokumentiert `VITE_API_BASE_URL` und `VITE_USE_MOCK`.
+- **Mock-Daten Sekundarstufe I:** Prominente Namen in `api/students.js` durch neutrale Schülernamen ersetzt und Geburtsdaten an die Klassen 7–10 (Jahrgänge 2010–2013) angepasst.
+- **Bereinigung:** Unbenutzte `PlaceholderView.vue` entfernt; veraltete Begriffe in `docs/requirements-matrix.md` (`Schüler-Einträge`), `.github/pull_request_template.md` (`/students`), `docs/code-style.md` und `docs/architecture.md` (nur Frontend-Teile) aktualisiert.
+- **README:** Funktionsumfang, Build-/Lint-Befehle, Hinweis auf Mock-Modus (`frontend/.env.example`), Demo-Login und Link auf dieses Protokoll ergänzt (Backend-`_TODO_`s unverändert).
+- **Tests:** Tests für Pagination, alle 3 Filter und Löschen (`StudentListView.spec.js`), `localStorage`-Initialisierung/Fehlerbehandlung (`auth.spec.js`), Router-Auth-Guard (`router.spec.js`) und Skip-Link/Navigation (`App.spec.js`) ergänzt.

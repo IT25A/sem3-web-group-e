@@ -25,9 +25,9 @@ afterEach(() => vi.restoreAllMocks())
 describe('StudentDetailView', () => {
   it('lädt und zeigt Stammdaten sowie vorhandene Einträge', async () => {
     const { wrapper } = await mountAt('/students/1')
-    expect(wrapper.find('h1').text()).toBe('Apo Red')
+    expect(wrapper.find('h1').text()).toBe('Lukas Bergmann')
     expect(wrapper.text()).toContain('7c')
-    expect(wrapper.text()).toContain('apo@schule.de')
+    expect(wrapper.text()).toContain('lukas.bergmann@schule.de')
     expect(wrapper.text()).toContain('Referat sehr gut gehalten')
   })
 

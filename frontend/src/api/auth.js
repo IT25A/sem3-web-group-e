@@ -1,10 +1,9 @@
-import { request } from './client'
+import { request, USE_MOCK } from './client'
 
 /**
  * Auth-API (Endpoints #1 & #2 laut Contract).
- * `USE_MOCK = false` schaltet auf das echte Backend um.
+ * `VITE_USE_MOCK=false` schaltet zentral auf das echte Backend um.
  */
-const USE_MOCK = true
 
 const mockUsers = [
   {
