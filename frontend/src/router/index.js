@@ -5,10 +5,13 @@ import { isAuthenticated } from '../stores/auth'
  * Routen gemäß docs/requirements-matrix.md (12 Unterseiten).
  * `meta.requiresAuth` markiert geschützte Seiten (Guard unten).
  */
-const placeholder = () => import('../views/PlaceholderView.vue')
-
 export const routes = [
-  { path: '/', name: 'home', component: placeholder, meta: { title: 'Start' } },
+  {
+    path: '/',
+    name: 'home',
+    component: () => import('../views/HomeView.vue'),
+    meta: { title: 'Start' },
+  },
   {
     path: '/login',
     name: 'login',
@@ -57,9 +60,24 @@ export const routes = [
     component: () => import('../views/ProfileView.vue'),
     meta: { title: 'Profil', requiresAuth: true },
   },
-  { path: '/stats', name: 'stats', component: placeholder, meta: { title: 'Statistik' } },
-  { path: '/about', name: 'about', component: placeholder, meta: { title: 'Info' } },
-  { path: '/imprint', name: 'imprint', component: placeholder, meta: { title: 'Impressum' } },
+  {
+    path: '/stats',
+    name: 'stats',
+    component: () => import('../views/StatsView.vue'),
+    meta: { title: 'Statistik' },
+  },
+  {
+    path: '/about',
+    name: 'about',
+    component: () => import('../views/AboutView.vue'),
+    meta: { title: 'Info' },
+  },
+  {
+    path: '/imprint',
+    name: 'imprint',
+    component: () => import('../views/ImprintView.vue'),
+    meta: { title: 'Impressum' },
+  },
   {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
