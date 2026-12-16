@@ -4,7 +4,7 @@
  */
 export const NOTE_CATEGORIES = ['Unterricht', 'Elterngespräch', 'Organisatorisch']
 
-const STORAGE_KEY = 'klassenbuch.notes'
+const STORAGE_KEY = 'schulkompass.notes'
 
 /** @typedef {{id: string, title: string, category: string, content: string, updatedAt: string}} LocalNote */
 

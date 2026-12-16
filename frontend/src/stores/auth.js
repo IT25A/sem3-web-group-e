@@ -1,6 +1,6 @@
 import { computed, reactive } from 'vue'
 
-const STORAGE_KEY = 'klassenbuch.auth'
+const STORAGE_KEY = 'schulkompass.auth'
 
 /** @typedef {{name: string, email: string, subject: string, role: string}} AuthUser */
 

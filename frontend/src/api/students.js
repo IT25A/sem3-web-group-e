@@ -27,13 +27,13 @@ export const STUDENT_CLASSES = [
 ]
 
 /**
- * Mögliche Anwesenheitsstatus eines Schülers.
+ * Mögliche Anwesenheitswerte eines Schülers (Stand: heute).
  * @type {readonly string[]}
  */
-export const STUDENT_STATUSES = ['anwesend', 'beurlaubt', 'abwesend']
+export const STUDENT_STATUSES = ['anwesend', 'krank', 'entschuldigt', 'unentschuldigt']
 
 /**
- * Mögliche Typen für Klassenbuch-Einträge.
+ * Mögliche Typen für Schüler-Einträge.
  * @type {readonly string[]}
  */
 export const ENTRY_TYPES = ['Fehlzeit', 'Note', 'Bemerkung']
@@ -74,7 +74,7 @@ let mockStudents = [
     class: '8b',
     birthdate: '2009-11-23',
     email: 'barack@schule.de',
-    status: 'beurlaubt',
+    status: 'entschuldigt',
   },
   {
     id: 4,
@@ -90,7 +90,7 @@ let mockStudents = [
     class: '9a',
     birthdate: '2007-03-14',
     email: 'albert@schule.de',
-    status: 'beurlaubt',
+    status: 'entschuldigt',
   },
   {
     id: 6,
@@ -122,7 +122,7 @@ let mockStudents = [
     class: '10b',
     birthdate: '2010-04-19',
     email: 'lukas.mueller@schule.de',
-    status: 'abwesend',
+    status: 'krank',
   },
   {
     id: 10,
@@ -154,7 +154,7 @@ let mockStudents = [
     class: '9a',
     birthdate: '2010-09-14',
     email: 'sophie@schule.de',
-    status: 'abwesend',
+    status: 'unentschuldigt',
   },
   {
     id: 14,
@@ -162,7 +162,7 @@ let mockStudents = [
     class: '9c',
     birthdate: '2010-03-08',
     email: 'tim@schule.de',
-    status: 'beurlaubt',
+    status: 'entschuldigt',
   },
   {
     id: 15,
@@ -178,7 +178,7 @@ let mockStudents = [
     class: '8c',
     birthdate: '2011-07-19',
     email: 'leon@schule.de',
-    status: 'abwesend',
+    status: 'krank',
   },
   {
     id: 17,
@@ -186,7 +186,7 @@ let mockStudents = [
     class: '10b',
     birthdate: '2009-04-02',
     email: 'mia@schule.de',
-    status: 'beurlaubt',
+    status: 'entschuldigt',
   },
   {
     id: 18,
@@ -221,7 +221,7 @@ export async function listStudents({ page = 1, limit = 10, ...filter } = {}) {
 }
 
 /**
- * Einzelnen Schüler inkl. Klassenbuch-Einträgen laden (GET /students/:id).
+ * Einzelnen Schüler inkl. Schüler-Einträgen laden (GET /students/:id).
  * @param {number} id
  * @returns {Promise<Student & {entries: StudentEntry[]}>}
  */
@@ -275,7 +275,7 @@ export async function deleteStudent(id) {
 }
 
 /**
- * Klassenbuch-Eintrag für einen Schüler anlegen (POST /students/:id/entries).
+ * Schüler-Eintrag für einen Schüler anlegen (POST /students/:id/entries).
  * @param {number} studentId
  * @param {Omit<StudentEntry, 'id'>} data
  * @returns {Promise<StudentEntry>}

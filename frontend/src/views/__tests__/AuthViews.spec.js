@@ -43,7 +43,7 @@ describe('AuthViews', () => {
     expect(isAuthenticated.value).toBe(false)
     expect(wrapper.text()).toContain('E-Mail oder Passwort falsch.')
 
-    await wrapper.find('#login-password').setValue('klassenbuch123')
+    await wrapper.find('#login-password').setValue('schulkompass123')
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
@@ -92,7 +92,7 @@ describe('AuthViews', () => {
 
     const themeButtons = wrapper.findAll('.theme-actions button')
     await themeButtons[1].trigger('click')
-    expect(localStorage.getItem('klassenbuch.theme')).toBe('dark')
+    expect(localStorage.getItem('schulkompass.theme')).toBe('dark')
     expect(document.documentElement.dataset.theme).toBe('dark')
 
     await wrapper.find('.logout-btn').trigger('click')

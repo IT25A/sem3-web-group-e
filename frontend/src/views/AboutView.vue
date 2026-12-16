@@ -22,15 +22,15 @@ onMounted(checkApi)
   <main>
     <h1>Info</h1>
     <p>
-      Das Klassenbuch ist eine Single-Page-Application zur Verwaltung von Schülern und
-      Klassenbuch-Einträgen (Fehlzeiten, Noten, Bemerkungen). Sie entstand im Rahmen der Module
-      Webprogrammierung und API-Entwicklung.
+      SchulKompass ist eine Single-Page-Application zur Verwaltung von Schülern der Sekundarstufe I
+      (Klassen 7 bis 10) und Schüler-Einträgen (Fehlzeiten, Noten, Bemerkungen). Sie entstand im
+      Rahmen der Module Webprogrammierung und API-Entwicklung.
     </p>
 
     <h2>Funktionen</h2>
     <p>
       Schülerliste mit Suche, Filter und Pagination, Anlegen, Bearbeiten und Löschen von Schülern,
-      Klassenbuch-Einträge, lokale Notizen sowie Registrierung, Login und Profil mit Dark-Mode.
+      Schüler-Einträge, lokale Notizen sowie Registrierung, Login und Profil mit Dark-Mode.
     </p>
 
     <h2>API-Status</h2>

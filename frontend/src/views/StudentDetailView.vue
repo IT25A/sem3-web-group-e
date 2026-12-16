@@ -46,7 +46,7 @@ async function onDelete() {
   }
 }
 
-/** Validiert und speichert einen neuen Klassenbuch-Eintrag. */
+/** Validiert und speichert einen neuen Schüler-Eintrag. */
 async function onAddEntry() {
   entryError.value = ''
   if (!entryForm.date) {
@@ -99,7 +99,7 @@ onMounted(load)
         <dd>{{ student.birthdate }}</dd>
         <dt>E-Mail</dt>
         <dd>{{ student.email || '–' }}</dd>
-        <dt>Status</dt>
+        <dt>Anwesenheit (heute)</dt>
         <dd>{{ student.status }}</dd>
       </dl>
 
@@ -112,7 +112,7 @@ onMounted(load)
       </div>
 
       <section class="entries">
-        <h2>Klassenbuch-Einträge</h2>
+        <h2>Schüler-Einträge</h2>
 
         <p v-if="!student.entries?.length">Noch keine Einträge vorhanden.</p>
         <ul v-else class="entry-list">

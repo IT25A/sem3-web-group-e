@@ -14,7 +14,7 @@ describe('HomeView', () => {
     const wrapper = mountView(HomeView)
     await flushPromises()
     expect(wrapper.get('[data-test="total"]').text()).toBe('18')
-    expect(wrapper.get('[data-test="absent"]').text()).toBe('3')
+    expect(wrapper.get('[data-test="absent"]').text()).toBe('7')
     expect(wrapper.text()).toContain('Noah Hoffmann')
   })
 })
@@ -24,7 +24,7 @@ describe('StatsView', () => {
     const wrapper = mountView(StatsView)
     await flushPromises()
     expect(wrapper.findAll('[data-test="class-row"]').length).toBeGreaterThan(0)
-    expect(wrapper.findAll('[data-test="status-row"]')).toHaveLength(3)
+    expect(wrapper.findAll('[data-test="status-row"]')).toHaveLength(4)
   })
 })
 

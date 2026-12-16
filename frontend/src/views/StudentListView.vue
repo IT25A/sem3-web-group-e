@@ -62,8 +62,8 @@ onMounted(load)
         <option value="">Alle Klassen</option>
         <option v-for="c in STUDENT_CLASSES" :key="c" :value="c">{{ c }}</option>
       </select>
-      <select v-model="filter.status" aria-label="Status">
-        <option value="">Alle Status</option>
+      <select v-model="filter.status" aria-label="Anwesenheit">
+        <option value="">Alle Anwesenheiten</option>
         <option v-for="st in STUDENT_STATUSES" :key="st" :value="st">{{ st }}</option>
       </select>
     </form>
@@ -76,7 +76,7 @@ onMounted(load)
         <tr>
           <th>Name</th>
           <th>Klasse</th>
-          <th>Status</th>
+          <th>Anwesenheit</th>
           <th>Aktionen</th>
         </tr>
       </thead>

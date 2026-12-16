@@ -49,7 +49,7 @@ async function onSubmit() {
 <template>
   <main>
     <h1>Login</h1>
-    <p class="hint">Demo-Zugang: <code>lehrer@schule.de</code> / <code>klassenbuch123</code></p>
+    <p class="hint">Demo-Zugang: <code>lehrer@schule.de</code> / <code>schulkompass123</code></p>
 
     <form class="auth-form" novalidate @submit.prevent="onSubmit">
       <p v-if="error" class="error" role="alert">{{ error }}</p>

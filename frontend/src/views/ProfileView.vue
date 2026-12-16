@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { authState, clearSession } from '../stores/auth'
 
-const THEME_KEY = 'klassenbuch.theme'
+const THEME_KEY = 'schulkompass.theme'
 const router = useRouter()
 
 const theme = ref(localStorage.getItem(THEME_KEY) ?? 'light')

@@ -12,7 +12,7 @@ async function onLogout() {
 }
 
 onMounted(() => {
-  const savedTheme = localStorage.getItem('klassenbuch.theme')
+  const savedTheme = localStorage.getItem('schulkompass.theme')
   if (savedTheme) {
     document.documentElement.dataset.theme = savedTheme
   }

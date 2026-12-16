@@ -17,3 +17,10 @@ Hinweise:
 - `PlaceholderView.vue` wird nicht mehr verwendet und kann gelöscht werden.
 - Stats und Home laden aktuell mit `limit: 1000`. Sobald das Backend läuft, wäre ein eigener Stats-Endpoint sauberer.
 - Beim Wechsel von Mocks auf das echte Backend muss `USE_MOCK = false` in `api/students.js` gesetzt werden.
+
+## 2026-12-16 – Umbenennung zu SchulKompass & neue Anwesenheitswerte
+
+- **Projektname:** „Klassenbuch“ wurde zu **SchulKompass** (Titel, Texte, `localStorage`-Schlüssel `schulkompass.*`, Demo-Passwort `schulkompass123`, README inkl. Kurzbeschreibung). „Klassenbuch-Einträge“ heißen jetzt „Schüler-Einträge“.
+- **Zielgruppe:** Die Anwendung ist auf die Sekundarstufe I (Klassen 7 bis 10) ausgerichtet.
+- **Anwesenheit:** `STUDENT_STATUSES` in `api/students.js` ist jetzt `anwesend`, `krank`, `entschuldigt`, `unentschuldigt` (vorher `anwesend`, `beurlaubt`, `abwesend`). Das Feld heißt in der UI „Anwesenheit (heute)“. Mock-Daten, Formular, Filter, Detailseite, Startseite („heute nicht anwesend“) und Statistik wurden angepasst.
+- **Contract-Hinweis fürs Backend:** Das Feld `status` akzeptiert genau diese vier Werte.
