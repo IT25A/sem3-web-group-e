@@ -12,8 +12,11 @@ Zielgruppe: Lehrkräfte, Sekretariate und Schulleitungen, die schnell und zuverl
 Warum Web-App mit eigener Web-API?
 
 Zentrale Datenhaltung: Mehrere Nutzer arbeiten gleichzeitig auf demselben, stets aktuellen Datenbestand, ohne Installation und unabhängig vom Betriebssystem.
+
 Klare Trennung von Oberfläche und Logik: Die Vue-3-SPA (Frontend) kommuniziert ausschließlich über die eigene REST-Web-API (Backend). Validierung, Authentifizierung sowie Pagination und Filterung liegen serverseitig. Das erhöht die Sicherheit, Wartbarkeit und Testbarkeit.
+
 Wiederverwendbarkeit: Die dokumentierte API kann später von weiteren Clients (z. B. Mobile-App oder andere Systeme) genutzt werden.
+
 Gute Nutzererfahrung: Die SPA reagiert ohne Seiten-Reloads schnell, und lokale Daten (Merkliste, Einstellungen) bleiben dank Browser-Storage auch ohne Server-Roundtrip verfügbar.
 ## Repository-Struktur
 - `frontend/` – Single-Page-Application (Framework: **Vue 3** + Vue Router, Vite)
