@@ -1,4 +1,4 @@
-import { request, USE_MOCK } from './client'
+import { ApiError, request, USE_MOCK } from './client'
 import { getToken } from '../stores/auth'
 
 /**
@@ -201,28 +201,43 @@ let mockStudents = [
 /**
  * Schülerliste mit Pagination und Filtern (GET /students).
  * @param {{page?: number, limit?: number, class?: string, name?: string, status?: string}} [params]
- * @returns {Promise<{items: Student[], page: number, limit: number, total: number}>}
+ * @returns {Promise<{items: Student[], page: number, limit: number, total: number, totalPages?: number}>}
+ * @throws {ApiError} Bei Netzwerk- oder Serverfehlern
  */
 export async function listStudents({ page = 1, limit = 10, ...filter } = {}) {
+  const cleanFilter = {
+    ...filter,
+    name: typeof filter.name === 'string' ? filter.name.trim() : filter.name,
+  }
   if (!USE_MOCK) {
     const params = Object.fromEntries(
-      Object.entries({ page, limit, ...filter }).filter(([, v]) => v !== '' && v !== undefined),
+      Object.entries({ page, limit, ...cleanFilter }).filter(
+        ([, v]) => v !== '' && v !== undefined,
+      ),
     )
     const query = new URLSearchParams(params)
     return request(`/students?${query}`, { token: getToken() ?? undefined })
   }
+  const nameQuery = (cleanFilter.name ?? '').toLowerCase()
   const items = mockStudents.filter(
     (s) =>
-      (!filter.class || s.class === filter.class) &&
-      (!filter.status || s.status === filter.status) &&
-      (!filter.name || s.name.toLowerCase().includes(filter.name.toLowerCase())),
+      (!cleanFilter.class || s.class === cleanFilter.class) &&
+      (!cleanFilter.status || s.status === cleanFilter.status) &&
+      (!nameQuery || s.name.toLowerCase().includes(nameQuery)),
   )
-  return { items: items.slice((page - 1) * limit, page * limit), page, limit, total: items.length }
+  return {
+    items: items.slice((page - 1) * limit, page * limit),
+    page,
+    limit,
+    total: items.length,
+    totalPages: Math.max(1, Math.ceil(items.length / limit)),
+  }
 }
 
 /**
  * Kennzahlen für Startseite und Statistik (GET /students/stats).
  * @returns {Promise<{total: number, notPresent: number, perClass: Record<string, number>, perStatus: Record<string, number>, latest: Student[]}>}
+ * @throws {ApiError} Bei Netzwerk- oder Serverfehlern
  */
 export async function getStudentStats() {
   if (!USE_MOCK) return request('/students/stats', { token: getToken() ?? undefined })
@@ -243,20 +258,22 @@ export async function getStudentStats() {
 
 /**
  * Einzelnen Schüler inkl. Schüler-Einträgen laden (GET /students/:id).
- * @param {number} id
+ * @param {number | string} id Schüler-ID
  * @returns {Promise<Student & {entries: StudentEntry[]}>}
+ * @throws {ApiError} Wenn der Schüler nicht existiert (404) oder ein Serverfehler auftritt
  */
 export async function getStudent(id) {
   if (!USE_MOCK) return request(`/students/${id}`, { token: getToken() ?? undefined })
   const student = mockStudents.find((s) => s.id === Number(id))
-  if (!student) throw new Error('Nicht gefunden')
+  if (!student) throw new ApiError(404, 'Nicht gefunden', 'NOT_FOUND')
   return { ...student, entries: [...(mockEntries[student.id] ?? [])] }
 }
 
 /**
  * Schüler anlegen (POST /students).
- * @param {Omit<Student, 'id'>} data
+ * @param {Omit<Student, 'id'>} data Schülerdaten
  * @returns {Promise<Student>}
+ * @throws {ApiError} Bei Validierungs- oder Auth-Fehlern
  */
 export async function createStudent(data) {
   if (!USE_MOCK)
@@ -268,23 +285,25 @@ export async function createStudent(data) {
 
 /**
  * Schüler ändern (PUT /students/:id).
- * @param {number} id
- * @param {Omit<Student, 'id'>} data
+ * @param {number} id Schüler-ID
+ * @param {Omit<Student, 'id'>} data Aktualisierte Schülerdaten
  * @returns {Promise<Student>}
+ * @throws {ApiError} Wenn der Schüler nicht existiert (404) oder Auth/Validierung fehlschlägt
  */
 export async function updateStudent(id, data) {
   if (!USE_MOCK)
     return request(`/students/${id}`, { method: 'PUT', body: data, token: getToken() ?? undefined })
   const index = mockStudents.findIndex((s) => s.id === Number(id))
-  if (index < 0) throw new Error('Nicht gefunden')
+  if (index < 0) throw new ApiError(404, 'Nicht gefunden', 'NOT_FOUND')
   mockStudents[index] = { id: Number(id), ...data }
   return mockStudents[index]
 }
 
 /**
  * Schüler löschen (DELETE /students/:id).
- * @param {number} id
+ * @param {number} id Schüler-ID
  * @returns {Promise<null>}
+ * @throws {ApiError} Bei Auth- oder Serverfehlern
  */
 export async function deleteStudent(id) {
   if (!USE_MOCK)
@@ -297,9 +316,10 @@ export async function deleteStudent(id) {
 
 /**
  * Schüler-Eintrag für einen Schüler anlegen (POST /students/:id/entries).
- * @param {number} studentId
- * @param {Omit<StudentEntry, 'id'>} data
+ * @param {number} studentId Schüler-ID
+ * @param {Omit<StudentEntry, 'id'>} data Eintragsdaten
  * @returns {Promise<StudentEntry>}
+ * @throws {ApiError} Wenn der Schüler nicht existiert (404) oder Auth/Validierung fehlschlägt
  */
 export async function addStudentEntry(studentId, data) {
   if (!USE_MOCK) {
@@ -311,7 +331,7 @@ export async function addStudentEntry(studentId, data) {
   }
   const numericId = Number(studentId)
   const student = mockStudents.find((s) => s.id === numericId)
-  if (!student) throw new Error('Nicht gefunden')
+  if (!student) throw new ApiError(404, 'Nicht gefunden', 'NOT_FOUND')
   const allIds = Object.values(mockEntries)
     .flat()
     .map((e) => e.id)

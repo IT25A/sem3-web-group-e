@@ -5,6 +5,7 @@ import LoginView from '../LoginView.vue'
 import RegisterView from '../RegisterView.vue'
 import ProfileView from '../ProfileView.vue'
 import { clearSession, isAuthenticated, setSession } from '../../stores/auth'
+import { currentTheme } from '../../stores/theme'
 
 function makeRouter() {
   return createRouter({
@@ -23,6 +24,7 @@ beforeEach(() => {
   localStorage.clear()
   clearSession()
   delete document.documentElement.dataset.theme
+  currentTheme.value = 'light'
 })
 
 afterEach(() => vi.restoreAllMocks())
@@ -34,6 +36,9 @@ describe('AuthViews', () => {
     await router.isReady()
 
     const wrapper = mount(LoginView, { global: { plugins: [router] } })
+
+    await wrapper.find('.hint-box button').trigger('click')
+    expect(wrapper.find('#login-email').element.value).toBe('lehrer@schule.de')
 
     await wrapper.find('#login-email').setValue('lehrer@schule.de')
     await wrapper.find('#login-password').setValue('falsch')

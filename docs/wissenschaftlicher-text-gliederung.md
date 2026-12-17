@@ -17,7 +17,7 @@
 - **Warum als Serveranwendung mit Web-API geeignet?** (zentrale Datenhaltung, Mehrbenutzer-/Geräte-Synchronisation, Authentifizierung, serverseitiges Filtern & Paginieren)
 
 ### 2. Frontend-Framework (~450 Wörter) — *Leistungsmerkmal Web #7*
-- Gewähltes Framework: `_TODO_`
+- Gewähltes Framework: **Vue 3** (Composition API mit `<script setup>`) + **Vue Router 5** + **Vite 8**
 - **Begründung der Wahl** (Team-Vorkenntnisse, Lernkurve in 11 Tagen, Ökosystem für Routing/State/Tests)
 - **Kernaspekte des Frameworks** (Komponentenmodell, Reaktivitäts-/Rendering-Prinzip, Client-seitiges Routing für die SPA, State-Management, Build-Pipeline zu HTML/CSS/JS)
 
@@ -52,7 +52,14 @@
 
 ## Laufende Notizen während der Entwicklung (ab Tag 1 befüllen)
 - **Begründungen für die Tech-Wahl:**
+  - *Frontend:* Vue 3 (`<script setup>`, `reactive`/`ref`/`computed`), Vue Router mit `requiresAuth`-Guard und Vite für schnelles HMR und optimierte Builds (inkl. `.wasm`-Asset-Bundling).
 - **Hilfestellungen (Frontend / Backend):**
+  - *Frontend:* Vue DevTools, Vitest mit `@vue/test-utils` und `@vitest/coverage-v8`, Oxlint + ESLint + Prettier sowie direkte Integration von WebAssembly (`stats.wasm`) ohne externe Toolchain.
 - **Konkrete Hindernisse & gelöste Bugs (Frontend / Backend):**
+  - *Frontend:* Kontrastprobleme bei Links und Fehlertexten im Dark-Mode (behoben über WCAG-AA-Tokens), veraltetes `clip: rect(...)` in `.sr-only` (ersetzt durch `clip-path: inset(50%)`), Race-Conditions beim schnellen Filtern in `StudentListView` (gelöst über Request-Sequenznummern) sowie fehlerhafte Statuscode-Übersetzung bei 401-Meldungen im `formatApiError`-Helper.
 - **Abweichende Architekturentscheidungen vs. Alternative:**
 - **Gesammelte Quellen (URL + Zugriffsdatum):**
+  - Vue.js Dokumentation: https://vuejs.org/
+  - Vue Router Dokumentation: https://router.vuejs.org/
+  - Vite Dokumentation: https://vite.dev/
+  - MDN WebAssembly: https://developer.mozilla.org/en-US/docs/Web/API/WebAssembly

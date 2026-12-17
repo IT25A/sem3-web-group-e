@@ -1,16 +1,37 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { createNote, deleteNote, listNotes, NOTE_CATEGORIES, updateNote } from '../storage/notes'
+import { showToast } from '../stores/toast'
 
 const notes = ref([])
 const editingId = ref(null)
 const validationError = ref('')
+const categoryFilter = ref('')
 
 const form = reactive({
   title: '',
   category: NOTE_CATEGORIES[0],
   content: '',
 })
+
+const filteredNotes = computed(() =>
+  notes.value.filter((n) => !categoryFilter.value || n.category === categoryFilter.value),
+)
+
+/**
+ * Formatiert einen ISO-Zeitstempel lesbar auf Deutsch.
+ * @param {string} iso ISO-8601-Datum
+ * @returns {string} Formatiertes Datum
+ */
+function formatTimestamp(iso) {
+  if (!iso) return ''
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleString('de-DE', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+  })
+}
 
 /** Setzt Formularfelder und Bearbeitungsmodus zurück. */
 function resetForm() {
@@ -38,14 +59,19 @@ function onSubmit() {
   const payload = { title, category: form.category, content }
   if (editingId.value) {
     updateNote(editingId.value, payload)
+    showToast('Notiz aktualisiert.')
   } else {
     createNote(payload)
+    showToast('Notiz im Browser gespeichert.')
   }
   notes.value = listNotes()
   resetForm()
 }
 
-/** Lädt eine vorhandene Notiz zum Bearbeiten ins Formular. */
+/**
+ * Lädt eine vorhandene Notiz zum Bearbeiten ins Formular.
+ * @param {import('../storage/notes').LocalNote} note Zu bearbeitende Notiz
+ */
 function startEdit(note) {
   editingId.value = note.id
   validationError.value = ''
@@ -54,11 +80,15 @@ function startEdit(note) {
   form.content = note.content
 }
 
-/** Entfernt eine Notiz aus dem LocalStorage und aktualisiert die Liste. */
+/**
+ * Entfernt eine Notiz aus dem LocalStorage und aktualisiert die Liste.
+ * @param {string} id ID der zu löschenden Notiz
+ */
 function onDelete(id) {
   deleteNote(id)
   notes.value = listNotes()
   if (editingId.value === id) resetForm()
+  showToast('Notiz gelöscht.', 'info')
 }
 
 onMounted(() => {
@@ -67,76 +97,108 @@ onMounted(() => {
 </script>
 
 <template>
-  <main>
-    <h1>Gespeicherte Notizen</h1>
-    <p>Lokale Merkliste und Unterrichtsnotizen (gespeichert im Browser).</p>
-
-    <form class="note-form" novalidate @submit.prevent="onSubmit">
-      <h2>{{ editingId ? 'Notiz bearbeiten' : 'Neue Notiz' }}</h2>
-      <p v-if="validationError" class="error" role="alert">{{ validationError }}</p>
-
-      <div class="field">
-        <label for="note-title">Titel *</label>
-        <input id="note-title" v-model="form.title" type="text" required />
+  <main id="main-content">
+    <div class="page-header">
+      <div>
+        <h1>Gespeicherte Notizen</h1>
+        <p class="page-subtitle">
+          Lokale Merkliste und Unterrichtsnotizen (CRUD im <code>localStorage</code>).
+        </p>
       </div>
+    </div>
 
-      <div class="field">
-        <label for="note-category">Kategorie</label>
-        <select id="note-category" v-model="form.category">
-          <option v-for="c in NOTE_CATEGORIES" :key="c" :value="c">{{ c }}</option>
-        </select>
-      </div>
+    <div class="notes-layout">
+      <form class="note-form card" novalidate @submit.prevent="onSubmit">
+        <h2>{{ editingId ? 'Notiz bearbeiten' : 'Neue Notiz' }}</h2>
+        <p v-if="validationError" class="alert alert-error" role="alert">{{ validationError }}</p>
 
-      <div class="field">
-        <label for="note-content">Inhalt *</label>
-        <textarea id="note-content" v-model="form.content" rows="3" required></textarea>
-      </div>
+        <div class="field">
+          <label for="note-title">Titel *</label>
+          <input id="note-title" v-model="form.title" type="text" required />
+        </div>
 
-      <div class="actions">
-        <button type="submit">{{ editingId ? 'Speichern' : 'Anlegen' }}</button>
-        <button v-if="editingId" type="button" @click="resetForm">Abbrechen</button>
-      </div>
-    </form>
+        <div class="field">
+          <label for="note-category">Kategorie</label>
+          <select id="note-category" v-model="form.category">
+            <option v-for="c in NOTE_CATEGORIES" :key="c" :value="c">{{ c }}</option>
+          </select>
+        </div>
 
-    <section class="notes-section">
-      <h2>Einträge</h2>
-      <p v-if="!notes.length">Noch keine lokalen Notizen gespeichert.</p>
-      <ul v-else class="notes-list">
-        <li v-for="note in notes" :key="note.id" class="note-card">
-          <div class="note-header">
-            <strong>{{ note.title }}</strong>
-            <span class="badge">{{ note.category }}</span>
+        <div class="field">
+          <label for="note-content">Inhalt *</label>
+          <textarea id="note-content" v-model="form.content" rows="4" required></textarea>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn btn-primary">
+            {{ editingId ? 'Speichern' : 'Anlegen' }}
+          </button>
+          <button v-if="editingId" type="button" class="btn" @click="resetForm">Abbrechen</button>
+        </div>
+      </form>
+
+      <section class="notes-section card">
+        <div class="notes-head">
+          <h2>Einträge ({{ notes.length }})</h2>
+          <div v-if="notes.length" class="filter-wrap">
+            <label for="notes-filter-category" class="sr-only">Kategorie filtern</label>
+            <select id="notes-filter-category" v-model="categoryFilter">
+              <option value="">Alle Kategorien</option>
+              <option v-for="c in NOTE_CATEGORIES" :key="c" :value="c">{{ c }}</option>
+            </select>
           </div>
-          <p>{{ note.content }}</p>
-          <div class="actions">
-            <button type="button" @click="startEdit(note)">Bearbeiten</button>
-            <button type="button" @click="onDelete(note.id)">Löschen</button>
-          </div>
-        </li>
-      </ul>
-    </section>
+        </div>
+
+        <p v-if="!notes.length" class="empty-state">Noch keine lokalen Notizen gespeichert.</p>
+        <p v-else-if="!filteredNotes.length" class="empty-state">
+          Keine Notizen in dieser Kategorie.
+        </p>
+        <TransitionGroup v-else name="list" tag="ul" class="notes-list">
+          <li v-for="note in filteredNotes" :key="note.id" class="note-card">
+            <div class="note-header">
+              <strong>{{ note.title }}</strong>
+              <span class="pill">{{ note.category }}</span>
+            </div>
+            <p class="note-content">{{ note.content }}</p>
+            <p v-if="note.updatedAt" class="note-time">
+              Aktualisiert: {{ formatTimestamp(note.updatedAt) }}
+            </p>
+            <div class="actions">
+              <button type="button" class="btn btn-sm" @click="startEdit(note)">Bearbeiten</button>
+              <button type="button" class="btn btn-sm btn-danger" @click="onDelete(note.id)">
+                Löschen
+              </button>
+            </div>
+          </li>
+        </TransitionGroup>
+      </section>
+    </div>
   </main>
 </template>
 
 <style scoped>
+.notes-layout {
+  display: grid;
+  grid-template-columns: minmax(260px, 24rem) 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
 .note-form {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  max-width: 28rem;
-  margin: 1rem 0 2rem;
+  gap: 0.85rem;
 }
-.field {
+
+.notes-head {
   display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
 }
-.field input,
-.field select,
-.field textarea {
-  padding: 0.45rem;
-  font: inherit;
-}
+
 .notes-list {
   list-style: none;
   padding: 0;
@@ -144,29 +206,43 @@ onMounted(() => {
   flex-direction: column;
   gap: 0.9rem;
 }
+
 .note-card {
-  border: 1px solid #8884;
-  border-radius: 6px;
-  padding: 0.85rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-sm);
+  padding: 0.9rem;
 }
+
 .note-header {
   display: flex;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.65rem;
   align-items: center;
-  margin-bottom: 0.4rem;
+  justify-content: space-between;
+  margin-bottom: 0.45rem;
 }
-.badge {
+
+.note-content {
+  white-space: pre-wrap;
+}
+
+.note-time {
+  margin-top: 0.45rem;
   font-size: 0.8rem;
-  padding: 0.1rem 0.45rem;
-  border: 1px solid #8884;
-  border-radius: 4px;
+  color: var(--color-text-muted);
 }
+
 .actions {
   display: flex;
-  gap: 0.75rem;
-  margin-top: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.65rem;
 }
-.error {
-  color: var(--color-error);
+
+@media (max-width: 820px) {
+  .notes-layout {
+    grid-template-columns: 1fr;
+  }
 }
 </style>
