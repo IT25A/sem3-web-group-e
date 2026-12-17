@@ -2,7 +2,9 @@
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { register } from '../api/auth'
+import { formatApiError } from '../api/client'
 import { setSession } from '../stores/auth'
+import { showToast } from '../stores/toast'
 
 const router = useRouter()
 
@@ -41,15 +43,16 @@ async function onSubmit() {
   loading.value = true
   try {
     const session = await register({
-      name: form.name,
-      email: form.email,
-      subject: form.subject,
+      name: form.name.trim(),
+      email: form.email.trim(),
+      subject: form.subject.trim(),
       password: form.password,
     })
     setSession(session)
+    showToast(`Konto erstellt. Willkommen, ${session.user.name}!`)
     await router.push('/students')
   } catch (err) {
-    error.value = err instanceof Error ? err.message : 'Registrierung fehlgeschlagen.'
+    error.value = formatApiError(err, 'Registrierung fehlgeschlagen.')
   } finally {
     loading.value = false
   }
@@ -57,81 +60,86 @@ async function onSubmit() {
 </script>
 
 <template>
-  <main>
-    <h1>Registrierung</h1>
-
-    <form class="auth-form" novalidate @submit.prevent="onSubmit">
-      <p v-if="error" class="error" role="alert">{{ error }}</p>
-
-      <div class="field">
-        <label for="reg-name">Name *</label>
-        <input id="reg-name" v-model="form.name" type="text" autocomplete="name" required />
+  <main id="main-content" class="auth-page">
+    <section class="card auth-card">
+      <div>
+        <h1>Registrierung</h1>
+        <p class="page-subtitle">Neues Lehrkraft-Konto für SchulKompass anlegen.</p>
       </div>
 
-      <div class="field">
-        <label for="reg-email">E-Mail *</label>
-        <input id="reg-email" v-model="form.email" type="email" autocomplete="email" required />
-      </div>
+      <form class="auth-form" novalidate @submit.prevent="onSubmit">
+        <p v-if="error" class="alert alert-error" role="alert">{{ error }}</p>
 
-      <div class="field">
-        <label for="reg-subject">Fach *</label>
-        <input id="reg-subject" v-model="form.subject" type="text" required />
-      </div>
+        <div class="field">
+          <label for="reg-name">Name *</label>
+          <input id="reg-name" v-model="form.name" type="text" autocomplete="name" required />
+        </div>
 
-      <div class="field">
-        <label for="reg-password">Passwort *</label>
-        <input
-          id="reg-password"
-          v-model="form.password"
-          type="password"
-          autocomplete="new-password"
-          required
-        />
-      </div>
+        <div class="field">
+          <label for="reg-email">E-Mail *</label>
+          <input id="reg-email" v-model="form.email" type="email" autocomplete="email" required />
+        </div>
 
-      <div class="field">
-        <label for="reg-password-confirm">Passwort bestätigen *</label>
-        <input
-          id="reg-password-confirm"
-          v-model="form.passwordConfirm"
-          type="password"
-          autocomplete="new-password"
-          required
-        />
-      </div>
+        <div class="field">
+          <label for="reg-subject">Fach *</label>
+          <input id="reg-subject" v-model="form.subject" type="text" required />
+        </div>
 
-      <div class="actions">
-        <button type="submit" :disabled="loading">Konto erstellen</button>
-        <RouterLink to="/login">Bereits registriert? Login</RouterLink>
-      </div>
-    </form>
+        <div class="field">
+          <label for="reg-password">Passwort *</label>
+          <input
+            id="reg-password"
+            v-model="form.password"
+            type="password"
+            autocomplete="new-password"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label for="reg-password-confirm">Passwort bestätigen *</label>
+          <input
+            id="reg-password-confirm"
+            v-model="form.passwordConfirm"
+            type="password"
+            autocomplete="new-password"
+            required
+          />
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn btn-primary" :disabled="loading">Konto erstellen</button>
+          <RouterLink to="/login">Bereits registriert? Login</RouterLink>
+        </div>
+      </form>
+    </section>
   </main>
 </template>
 
 <style scoped>
+.auth-page {
+  align-items: center;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 28rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
 .auth-form {
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
-  max-width: 26rem;
-  margin-top: 1rem;
 }
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-.field input {
-  padding: 0.45rem;
-}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;
   align-items: center;
-  margin-top: 0.5rem;
-}
-.error {
-  color: var(--color-error);
+  margin-top: 0.35rem;
 }
 </style>

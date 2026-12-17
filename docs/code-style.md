@@ -42,14 +42,15 @@ export async function fetchItems(filter) {
 ---
 
 ## 4. HTML-, CSS- & JavaScript-Standards
-- **Valides HTML:** Semantische Tags (`<header>`, `<main>`, `<nav>`, `<section>`, `<form>`), korrekte `<label for="...">`-Zuordnung, regelmäßige Prüfung mit dem **W3C Markup Validation Service**.
-- **Keine Deprecations:** Keine veralteten HTML-Attribute (`align`, `bgcolor`), keine veralteten Web-APIs (`document.write`, synchrones `XMLHttpRequest`, `event.keyCode`), keine veralteten Framework-APIs.
+- **Valides HTML:** Semantische Tags (`<header>`, `<main>`, `<nav>`, `<section>`, `<form>`), korrekte `<label for="...">`-Zuordnung, `<th scope="col">` in Datentabellen, regelmäßige Prüfung mit dem **W3C Markup Validation Service**.
+- **Keine Deprecations:** Keine veralteten HTML-Attribute (`align`, `bgcolor`), keine veralteten CSS-Eigenschaften (z. B. `clip-path: inset(50%)` statt `clip: rect(...)`), keine veralteten Web-APIs (`document.write`, synchrones `XMLHttpRequest`, `event.keyCode`), keine veralteten Framework-APIs.
 - **Keine Zweckentfremdung:** Semantische Elemente und API-Funktionen nur bestimmungsgemäß verwenden (z. B. `<button>` für Aktionen statt klickbarer `<div>`s, korrekte HTTP-Methoden `GET`/`POST`/`PUT`/`DELETE`).
+- **Barrierefreiheit & Bewegung:** `color-scheme` für Light/Dark-Controls sowie `@media (prefers-reduced-motion: reduce)` für Animationen und Übergänge.
 - **Browserkompatibilität:** Nutzung etablierter Web-Standards; Tests in mindestens **zwei** aktuellen Browsern (Chrome + Firefox/Edge).
 
 ---
 
 ## 5. Testing & Coverage (Begeisterungsmerkmal: min. 30 % Line-Coverage)
-- **Frontend:** Unit- & Komponenten-Tests (z. B. Formularvalidierung, Client-Storage-CRUD, API-Service-Mocks), Ziel **≥ 30 % Line-Coverage**.
+- **Frontend:** Unit- & Komponenten-Tests mit **Vitest + Vue Test Utils + @vitest/coverage-v8** (inkl. WebAssembly-Tests über vorgeladenes `stats.wasm` in `src/test/setup.js`), Ziel **≥ 30 % Line-Coverage**.
 - **Backend:** Unit- & Integrations-Tests (z. B. Auth/Registrierung, CRUD-Endpoints, Pagination/Filter, Fehlerfälle), Ziel **≥ 30 % Line-Coverage**.
 - **Test-Benennung:** `*.test.js` / `*.test.ts` (bzw. `*.spec.*`) mit klarem `describe` / `it`-Aufbau.

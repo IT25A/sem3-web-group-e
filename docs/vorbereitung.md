@@ -22,10 +22,10 @@
 - [x] **Gruppengröße:** 3 Personen
 - [x] **Umfang:** Kombination *Webprogrammierung* + *API-Entwicklung* in einem Mono-Repo (`frontend/` + `backend/`)
 - [x] **API-Strategie:** Eigenes Backend (zwingend nötig für die kombinierte Abgabe)
+- [x] **Projektidee festlegen:** `SchulKompass` – webbasierte Schülerverwaltung für die Sekundarstufe I (Klassen 7–10)
+- [x] **Frontend-Framework wählen:** Vue 3 (Composition API) + Vue Router + Vite
 
 ### Noch offen (blockiert den Code-Start)
-- [ ] **Projektidee festlegen:** Konkretes Problem + Begründung für Web-App & Web-API (inkl. sinnvoller Daten für CRUD, Filter, Pagination, Auth).
-- [ ] **Frontend-Framework wählen:** HTML/CSS/JS-basiert (oder darin kompiliert), z. B. Vue 3, React, Svelte oder Angular.
 - [ ] **Backend-Framework + Schnittstellentechnologie wählen:** HTTP-basierte API (z. B. REST oder GraphQL).
 
 ---
@@ -45,26 +45,26 @@
 ## 4. Modulteil 1: Webprogrammierung (Folien 10–14, 3 Personen)
 
 ### Basismerkmale (Pflicht)
-- [ ] Single Page Application (SPA) mit **min. 6 Unterseiten** und **min. 4 API-Interaktionen**
-- [ ] Framework verwendet HTML, CSS und JavaScript (oder kompiliert über Präprozessoren darin)
+- [x] Single Page Application (SPA) mit **min. 6 Unterseiten** und **min. 4 API-Interaktionen** (12 Unterseiten + 404, 9 API-Interaktionen umgesetzt)
+- [x] Framework verwendet HTML, CSS und JavaScript (oder kompiliert über Präprozessoren darin)
 - [ ] Wissenschaftlicher Text in Moodle + Repository-Link
 
 ### Leistungsmerkmale (8 Punkte — mind. 4 vollständig & bugfrei)
-- [ ] **1. Angemessene Größe:** **12 Unterseiten** (bei 3 Personen)
-- [ ] **2. Angemessene Interaktivität:** **9 API-Interaktionen** (bei 3 Personen)
-- [ ] **3. Einhaltung von Standards (HTML, CSS, JS):** keine Zweckentfremdung von Funktionen, keine Deprecations, universelle Browserkompatibilität
-- [ ] **4. Formular:** mind. 1 Formular mit **mehr als 3 Feldern** (≥ 4 Felder) und Submit-Logik
-- [ ] **5. Client-Storage:** vollständige **CRUD**-Interaktion mit IndexedDB, LocalStorage oder SessionStorage
-- [ ] **6. Code-Dokumentation:** (Dokumentations-)Kommentare an mind. jeder `public`-Funktion
+- [x] **1. Angemessene Größe:** **12 Unterseiten** (bei 3 Personen)
+- [x] **2. Angemessene Interaktivität:** **9 API-Interaktionen** (bei 3 Personen; inkl. Mock-/Live-Schalter)
+- [x] **3. Einhaltung von Standards (HTML, CSS, JS):** keine Zweckentfremdung von Funktionen, keine Deprecations, universelle Browserkompatibilität
+- [x] **4. Formular:** mind. 1 Formular mit **mehr als 3 Feldern** (≥ 4 Felder) und Submit-Logik (`StudentFormView` 5 Felder, `RegisterView` 5 Felder)
+- [x] **5. Client-Storage:** vollständige **CRUD**-Interaktion mit IndexedDB, LocalStorage oder SessionStorage (`SavedNotesView` + `Theme` + `Auth`)
+- [x] **6. Code-Dokumentation:** (Dokumentations-)Kommentare an mind. jeder `public`-Funktion
 - [ ] **7. Text (Framework):** Beschreibung der Kernaspekte des gewählten Frameworks inkl. Begründung für die Wahl
 - [ ] **8. Text (Anwendung):** Beschreibung der Anwendung, welches Problem sie löst und warum sie als Web-App geeignet ist
 
 ### Begeisterungsmerkmale (optional)
-- [ ] Modernes und ansprechendes Design mit Animationen
-- [ ] Responsive Design (Bildschirmgrößen und/oder Dark-/Light-Mode)
-- [ ] Auslagerung aufwendiger Berechnungen in **WebAssembly**
-- [ ] Dokumentation (Architektur, Code-Style, etc.) als Markdown oder AsciiDoc im Repository (`docs/architecture.md`, `docs/code-style.md`)
-- [ ] Automatisierte Tests (**min. 30 % Line-Coverage** im Frontend)
+- [x] Modernes und ansprechendes Design mit Animationen
+- [x] Responsive Design (Bildschirmgrößen und/oder Dark-/Light-Mode)
+- [x] Auslagerung aufwendiger Berechnungen in **WebAssembly** (`src/wasm/stats.wat` & `stats.wasm`)
+- [x] Dokumentation (Architektur, Code-Style, etc.) als Markdown oder AsciiDoc im Repository (`docs/architecture.md`, `docs/code-style.md`)
+- [x] Automatisierte Tests (**min. 30 % Line-Coverage** im Frontend)
 - [ ] **Text (Bewertung):** Ausführliche abschließende Bewertung des Frameworks (gute/schlechte Wahl für Anwendungsfall, herausstechende Hilfestellungen/Hindernisse, Vergleich mit anderen Technologien/Frameworks, Ausblick mit Featureideen)
 
 ---

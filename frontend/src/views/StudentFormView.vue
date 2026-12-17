@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { formatApiError } from '../api/client'
 import {
   createStudent,
   getStudent,
@@ -8,6 +9,8 @@ import {
   STUDENT_STATUSES,
   updateStudent,
 } from '../api/students'
+import LoadingSpinner from '../components/LoadingSpinner.vue'
+import { showToast } from '../stores/toast'
 
 const route = useRoute()
 const router = useRouter()
@@ -35,6 +38,8 @@ function validate() {
   if (form.name.trim().length < 2) return 'Name muss mindestens 2 Zeichen lang sein.'
   if (!form.class) return 'Bitte eine Klasse auswählen.'
   if (!form.birthdate) return 'Bitte ein Geburtsdatum angeben.'
+  const today = new Date().toISOString().slice(0, 10)
+  if (form.birthdate > today) return 'Geburtsdatum darf nicht in der Zukunft liegen.'
   const email = form.email.trim()
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return 'Bitte eine gültige E-Mail-Adresse angeben.'
@@ -66,8 +71,8 @@ async function loadStudent() {
     form.birthdate = student.birthdate
     form.email = student.email ?? ''
     form.status = student.status
-  } catch {
-    error.value = 'Schüler konnte nicht geladen werden.'
+  } catch (err) {
+    error.value = formatApiError(err, 'Schüler konnte nicht geladen werden.')
   } finally {
     loading.value = false
   }
@@ -91,12 +96,14 @@ async function onSubmit() {
   try {
     if (isEdit.value) {
       await updateStudent(Number(route.params.id), payload)
+      showToast(`${payload.name} wurde aktualisiert.`)
     } else {
       await createStudent(payload)
+      showToast(`${payload.name} wurde angelegt.`)
     }
     await router.push('/students')
-  } catch {
-    error.value = 'Schüler konnte nicht gespeichert werden.'
+  } catch (err) {
+    error.value = formatApiError(err, 'Schüler konnte nicht gespeichert werden.')
   } finally {
     saving.value = false
   }
@@ -107,26 +114,46 @@ onMounted(loadStudent)
 </script>
 
 <template>
-  <main>
-    <h1>{{ isEdit ? 'Schüler bearbeiten' : 'Schüler anlegen' }}</h1>
+  <main id="main-content">
+    <div class="page-header">
+      <div>
+        <h1>{{ isEdit ? 'Schüler bearbeiten' : 'Schüler anlegen' }}</h1>
+        <p class="page-subtitle">Pflichtfelder sind mit * markiert.</p>
+      </div>
+    </div>
 
-    <p v-if="loading" role="status">Lade …</p>
-    <p v-else-if="error && isEdit && !form.name" role="alert">{{ error }}</p>
+    <LoadingSpinner v-if="loading" label="Lade Schülerdaten …" />
 
-    <form v-else class="student-form" novalidate @submit.prevent="onSubmit">
-      <p v-if="validationError" class="error" role="alert">{{ validationError }}</p>
-      <p v-if="error" class="error" role="alert">{{ error }}</p>
+    <section v-else-if="error && isEdit && !form.name" class="card">
+      <p class="alert alert-error" role="alert">{{ error }}</p>
+      <div class="actions">
+        <RouterLink to="/students" class="btn">Zurück zur Liste</RouterLink>
+      </div>
+    </section>
+
+    <form v-else class="student-form card" novalidate @submit.prevent="onSubmit">
+      <p v-if="validationError" class="alert alert-error" role="alert">{{ validationError }}</p>
+      <p v-if="error" class="alert alert-error" role="alert">{{ error }}</p>
 
       <div class="field">
         <label for="student-name">Name *</label>
         <input id="student-name" v-model="form.name" type="text" required />
       </div>
 
-      <div class="field">
-        <label for="student-class">Klasse *</label>
-        <select id="student-class" v-model="form.class" required>
-          <option v-for="c in STUDENT_CLASSES" :key="c" :value="c">{{ c }}</option>
-        </select>
+      <div class="field-row">
+        <div class="field">
+          <label for="student-class">Klasse *</label>
+          <select id="student-class" v-model="form.class" required>
+            <option v-for="c in STUDENT_CLASSES" :key="c" :value="c">{{ c }}</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="student-status">Anwesenheit (heute) *</label>
+          <select id="student-status" v-model="form.status" required>
+            <option v-for="st in STUDENT_STATUSES" :key="st" :value="st">{{ st }}</option>
+          </select>
+        </div>
       </div>
 
       <div class="field">
@@ -139,18 +166,11 @@ onMounted(loadStudent)
         <input id="student-email" v-model="form.email" type="email" />
       </div>
 
-      <div class="field">
-        <label for="student-status">Anwesenheit (heute) *</label>
-        <select id="student-status" v-model="form.status" required>
-          <option v-for="st in STUDENT_STATUSES" :key="st" :value="st">{{ st }}</option>
-        </select>
-      </div>
-
       <div class="actions">
-        <button type="submit" :disabled="saving">
+        <button type="submit" class="btn btn-primary" :disabled="saving">
           {{ isEdit ? 'Speichern' : 'Anlegen' }}
         </button>
-        <RouterLink to="/students">Abbrechen</RouterLink>
+        <RouterLink to="/students" class="btn">Abbrechen</RouterLink>
       </div>
     </form>
   </main>
@@ -160,26 +180,21 @@ onMounted(loadStudent)
 .student-form {
   display: flex;
   flex-direction: column;
+  gap: 1rem;
+  max-width: 34rem;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 0.9rem;
-  max-width: 28rem;
-  margin-top: 1rem;
 }
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-.field input,
-.field select {
-  padding: 0.45rem;
-}
+
 .actions {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
   align-items: center;
-  margin-top: 0.5rem;
-}
-.error {
-  color: var(--color-error);
+  margin-top: 0.35rem;
 }
 </style>

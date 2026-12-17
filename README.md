@@ -21,10 +21,11 @@ SchulKompass ist eine webbasierte Schülerverwaltung für die Sekundarstufe I (K
 - `.github/` – Pull-Request-Checkliste
 
 ## Funktionsumfang (Frontend)
-- **12 Unterseiten + 404-Fallback:** Startseite (Dashboard), Schülerliste, Detailansicht, Anlegen/Bearbeiten, Statistik, lokale Notizen, Login, Registrierung, Profil, Info (API-Status) und Impressum (siehe [`docs/requirements-matrix.md`](./docs/requirements-matrix.md)).
-- **Schüler-CRUD & Einträge:** Schüler anlegen, anzeigen, bearbeiten und löschen sowie Schüler-Einträge (Fehlzeit, Note, Bemerkung) erfassen; Liste mit Pagination und 3 kombinierbaren Filtern (Name, Klasse, Anwesenheit).
-- **Lokale Persistenz & Auth:** Notizen-CRUD und Dark-Mode-Einstellung im `localStorage`, Authentifizierung mit geschützten Routen (`requiresAuth`).
-- **Barrierefreiheit & Responsive Design:** WCAG-AA-Kontrastvariablen, Skip-Link, sichtbarer Tastaturfokus, ARIA-Attribute und Layout-Anpassung unter 640 px.
+- **12 Unterseiten + 404-Fallback:** Startseite (Dashboard), Schülerliste, Detailansicht, Anlegen/Bearbeiten, Statistik (inkl. WebAssembly-Auswertung), lokale Notizen, Login, Registrierung, Profil, Info (API-Status) und Impressum (siehe [`docs/requirements-matrix.md`](./docs/requirements-matrix.md)).
+- **Schüler-CRUD & Einträge:** Schüler anlegen, anzeigen, bearbeiten und löschen sowie Schüler-Einträge (Fehlzeit, Note, Bemerkung) erfassen; Liste mit Pagination und 3 kombinierbaren Filtern (Name, Klasse, Anwesenheit) inkl. Filter-Reset und Race-Condition-Schutz.
+- **WebAssembly-Analyse:** Klassenverteilungs-Kennzahlen (Mittelwert, Standardabweichung, Gini-Balance-Score) und interaktive Monte-Carlo-Anwesenheitsprognose über das kompilierte WebAssembly-Modul (`frontend/src/wasm/stats.wasm`, mit JS-Fallback).
+- **Lokale Persistenz & Auth:** Notizen-CRUD (inkl. Kategorie-Filter) und Dark-Mode-Einstellung im `localStorage`, globaler Theme-Toggle im Header, Toast-Feedback und Authentifizierung mit geschützten Routen (`requiresAuth`).
+- **Design, Animationen & Barrierefreiheit:** Einheitliches Designsystem (Light-/Dark-Mode, `color-scheme`), Seiten-/Listen-Animationen mit `prefers-reduced-motion`, WCAG-AA-Kontrastvariablen, Skip-Link, sichtbarer Tastaturfokus, ARIA-Attribute, mobiles Navigationsmenü und responsive Layouts.
 
 ## Voraussetzungen
 - **Node.js:** v26 (siehe [`.nvmrc`](./.nvmrc))
@@ -43,9 +44,10 @@ npm install
 ```bash
 cd frontend
 npm install
-npm run dev      # Entwicklungsserver (Vite)
-npm run build    # Produktions-Build
-npm run lint     # Linter (Oxlint + ESLint)
+npm run build:wasm # Optional: WebAssembly-Modul neu erzeugen & testen
+npm run dev        # Entwicklungsserver (Vite)
+npm run build      # Produktions-Build
+npm run lint       # Linter (Oxlint + ESLint)
 ```
 
 **Mock-Modus & Demo-Zugang:**

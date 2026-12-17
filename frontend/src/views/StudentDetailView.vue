@@ -1,7 +1,11 @@
 <script setup>
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { formatApiError } from '../api/client'
 import { addStudentEntry, deleteStudent, ENTRY_TYPES, getStudent } from '../api/students'
+import LoadingSpinner from '../components/LoadingSpinner.vue'
+import StatusBadge from '../components/StatusBadge.vue'
+import { showToast } from '../stores/toast'
 
 const route = useRoute()
 const router = useRouter()
@@ -19,6 +23,15 @@ const entryForm = reactive({
 const savingEntry = ref(false)
 const entryError = ref('')
 
+const initials = computed(() => {
+  if (!student.value?.name) return 'S'
+  return student.value.name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('')
+})
+
 /** Lädt den Schüler anhand der Route-ID inkl. Einträgen. */
 async function load() {
   loading.value = true
@@ -27,8 +40,8 @@ async function load() {
   student.value = null
   try {
     student.value = await getStudent(route.params.id)
-  } catch {
-    error.value = 'Schüler konnte nicht geladen werden.'
+  } catch (err) {
+    error.value = formatApiError(err, 'Schüler konnte nicht geladen werden.')
   } finally {
     loading.value = false
   }
@@ -39,10 +52,12 @@ async function onDelete() {
   if (!student.value || !confirm(`${student.value.name} wirklich löschen?`)) return
   deleteError.value = ''
   try {
+    const deletedName = student.value.name
     await deleteStudent(student.value.id)
+    showToast(`${deletedName} wurde gelöscht.`, 'info')
     await router.push('/students')
-  } catch {
-    deleteError.value = 'Schüler konnte nicht gelöscht werden.'
+  } catch (err) {
+    deleteError.value = formatApiError(err, 'Schüler konnte nicht gelöscht werden.')
   }
 }
 
@@ -68,8 +83,9 @@ async function onAddEntry() {
     if (!student.value.entries) student.value.entries = []
     student.value.entries.push(created)
     entryForm.note = ''
-  } catch {
-    entryError.value = 'Eintrag konnte nicht gespeichert werden.'
+    showToast('Schüler-Eintrag gespeichert.')
+  } catch (err) {
+    entryError.value = formatApiError(err, 'Eintrag konnte nicht gespeichert werden.')
   } finally {
     savingEntry.value = false
   }
@@ -80,50 +96,69 @@ onMounted(load)
 </script>
 
 <template>
-  <main>
-    <p v-if="loading" role="status">Lade …</p>
+  <main id="main-content">
+    <LoadingSpinner v-if="loading" label="Lade Schülerprofil …" />
 
-    <section v-else-if="error" role="alert">
+    <section v-else-if="error" class="card">
       <h1>Fehler</h1>
-      <p class="error" role="alert">{{ error }}</p>
-      <RouterLink to="/students">Zurück zur Liste</RouterLink>
+      <p class="alert alert-error" role="alert">{{ error }}</p>
+      <div class="actions">
+        <RouterLink to="/students" class="btn">Zurück zur Liste</RouterLink>
+      </div>
     </section>
 
     <template v-else-if="student">
-      <h1>{{ student.name }}</h1>
+      <section class="card profile-card">
+        <div class="profile-head">
+          <div class="avatar" aria-hidden="true">{{ initials }}</div>
+          <div>
+            <h1>{{ student.name }}</h1>
+            <div class="profile-meta">
+              <span class="pill">Klasse {{ student.class }}</span>
+              <StatusBadge :status="student.status" />
+            </div>
+          </div>
+        </div>
 
-      <dl class="details">
-        <dt>Klasse</dt>
-        <dd>{{ student.class }}</dd>
-        <dt>Geburtsdatum</dt>
-        <dd>{{ student.birthdate }}</dd>
-        <dt>E-Mail</dt>
-        <dd>{{ student.email || '–' }}</dd>
-        <dt>Anwesenheit (heute)</dt>
-        <dd>{{ student.status }}</dd>
-      </dl>
+        <dl class="details">
+          <dt>Klasse</dt>
+          <dd>{{ student.class }}</dd>
+          <dt>Geburtsdatum</dt>
+          <dd>{{ student.birthdate }}</dd>
+          <dt>E-Mail</dt>
+          <dd>{{ student.email || '–' }}</dd>
+          <dt>Anwesenheit (heute)</dt>
+          <dd>{{ student.status }}</dd>
+        </dl>
 
-      <p v-if="deleteError" class="error" role="alert">{{ deleteError }}</p>
+        <p v-if="deleteError" class="alert alert-error" role="alert">{{ deleteError }}</p>
 
-      <div class="actions">
-        <RouterLink :to="`/students/${student.id}/edit`">Bearbeiten</RouterLink>
-        <button type="button" @click="onDelete">Löschen</button>
-        <RouterLink to="/students">Zurück zur Liste</RouterLink>
-      </div>
+        <div class="actions">
+          <RouterLink :to="`/students/${student.id}/edit`" class="btn btn-primary">
+            Bearbeiten
+          </RouterLink>
+          <button type="button" class="btn btn-danger" @click="onDelete">Löschen</button>
+          <RouterLink to="/students" class="btn">Zurück zur Liste</RouterLink>
+        </div>
+      </section>
 
-      <section class="entries">
+      <section class="card entries">
         <h2>Schüler-Einträge</h2>
 
-        <p v-if="!student.entries?.length">Noch keine Einträge vorhanden.</p>
-        <ul v-else class="entry-list">
-          <li v-for="entry in student.entries" :key="entry.id">
-            <strong>{{ entry.type }}</strong> ({{ entry.date }}): {{ entry.note }}
+        <p v-if="!student.entries?.length" class="empty-state">Noch keine Einträge vorhanden.</p>
+        <TransitionGroup v-else name="list" tag="ul" class="entry-list">
+          <li v-for="entry in student.entries" :key="entry.id" class="entry-item">
+            <div class="entry-top">
+              <span class="pill">{{ entry.type }}</span>
+              <time :datetime="entry.date" class="entry-date">{{ entry.date }}</time>
+            </div>
+            <p>{{ entry.note }}</p>
           </li>
-        </ul>
+        </TransitionGroup>
 
         <form class="entry-form" novalidate @submit.prevent="onAddEntry">
           <h3>Neuer Eintrag</h3>
-          <p v-if="entryError" class="error" role="alert">{{ entryError }}</p>
+          <p v-if="entryError" class="alert alert-error" role="alert">{{ entryError }}</p>
 
           <div class="field">
             <label for="entry-type">Typ</label>
@@ -142,7 +177,11 @@ onMounted(load)
             <input id="entry-note" v-model="entryForm.note" type="text" required />
           </div>
 
-          <button type="submit" :disabled="savingEntry">Eintrag speichern</button>
+          <div>
+            <button type="submit" class="btn btn-primary" :disabled="savingEntry">
+              Eintrag speichern
+            </button>
+          </div>
         </form>
       </section>
     </template>
@@ -150,41 +189,83 @@ onMounted(load)
 </template>
 
 <style scoped>
+.profile-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.avatar {
+  width: 3.1rem;
+  height: 3.1rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 1.05rem;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  border: 1px solid var(--color-border);
+}
+
+.profile-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
 .details {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 0.4rem 1.2rem;
+  gap: 0.5rem 1.5rem;
   margin: 1rem 0;
 }
-.details dt {
-  font-weight: 600;
-}
+
 .actions {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
   align-items: center;
-  margin: 1rem 0 2rem;
+  margin-top: 1rem;
 }
+
 .entry-list {
-  padding-left: 1.2rem;
-  margin: 0.5rem 0 1.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 0.9rem 0 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
 }
+
+.entry-item {
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+}
+
+.entry-top {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.35rem;
+}
+
+.entry-date {
+  color: var(--color-text-muted);
+  font-size: 0.88rem;
+}
+
 .entry-form {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  max-width: 26rem;
-}
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-.field input,
-.field select {
-  padding: 0.45rem;
-}
-.error {
-  color: var(--color-error);
+  gap: 0.8rem;
+  max-width: 28rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
 }
 </style>

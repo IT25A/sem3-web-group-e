@@ -1,6 +1,10 @@
 <script setup>
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { formatApiError } from '../api/client'
 import { deleteStudent, listStudents, STUDENT_CLASSES, STUDENT_STATUSES } from '../api/students'
+import LoadingSpinner from '../components/LoadingSpinner.vue'
+import StatusBadge from '../components/StatusBadge.vue'
+import { showToast } from '../stores/toast'
 
 const LIMIT = 5
 
@@ -12,38 +16,61 @@ const total = ref(0)
 const loading = ref(false)
 const error = ref('')
 
-/** Lädt die aktuelle Seite der Schülerliste. */
+let requestSeq = 0
+
+const hasActiveFilter = computed(() => Boolean(filter.name || filter.class || filter.status))
+
+/** Berechnet die letzte verfügbare Seitennummer. */
+function lastPage() {
+  return Math.max(1, Math.ceil(total.value / LIMIT))
+}
+
+/** Lädt die aktuelle Seite der Schülerliste unter Berücksichtigung veralteter Requests. */
 async function load() {
+  const seq = ++requestSeq
   loading.value = true
   error.value = ''
   try {
     const res = await listStudents({ page: page.value, limit: LIMIT, ...filter })
+    if (seq !== requestSeq) return
     students.value = res.items
     total.value = res.total
-  } catch {
-    error.value = 'Schüler konnten nicht geladen werden.'
+  } catch (err) {
+    if (seq !== requestSeq) return
+    error.value = formatApiError(err, 'Schüler konnten nicht geladen werden.')
   } finally {
-    loading.value = false
+    if (seq === requestSeq) {
+      loading.value = false
+    }
   }
 }
 
-/** Löscht einen Schüler nach Rückfrage und lädt die Liste neu. */
+/** Setzt alle Filterkriterien auf den Ausgangszustand zurück. */
+function resetFilters() {
+  filter.name = ''
+  filter.class = ''
+  filter.status = ''
+}
+
+/**
+ * Löscht einen Schüler nach Rückfrage und lädt die Liste neu.
+ * @param {import('../api/students').Student} student Zu löschender Schüler
+ */
 async function remove(student) {
   if (!confirm(`${student.name} wirklich löschen?`)) return
   error.value = ''
   try {
     await deleteStudent(student.id)
+    showToast(`${student.name} wurde gelöscht.`, 'info')
     if (students.value.length === 1 && page.value > 1) {
       page.value--
     } else {
       await load()
     }
-  } catch {
-    error.value = 'Schüler konnte nicht gelöscht werden.'
+  } catch (err) {
+    error.value = formatApiError(err, 'Schüler konnte nicht gelöscht werden.')
   }
 }
-
-const lastPage = () => Math.max(1, Math.ceil(total.value / LIMIT))
 
 // Bei geänderten Filtern zurück auf Seite 1; bei Seitenwechsel neu laden.
 watch(filter, () => (page.value === 1 ? load() : (page.value = 1)))
@@ -52,79 +79,134 @@ onMounted(load)
 </script>
 
 <template>
-  <main>
-    <h1>Schüler</h1>
-    <RouterLink to="/students/new">+ Schüler anlegen</RouterLink>
+  <main id="main-content">
+    <div class="page-header">
+      <div>
+        <h1>Schüler</h1>
+        <p class="page-subtitle">{{ total }} Treffer insgesamt</p>
+      </div>
+      <RouterLink to="/students/new" class="btn btn-primary">+ Schüler anlegen</RouterLink>
+    </div>
 
-    <form class="filters" @submit.prevent>
-      <input v-model="filter.name" placeholder="Name suchen" aria-label="Name" />
-      <select v-model="filter.class" aria-label="Klasse">
-        <option value="">Alle Klassen</option>
-        <option v-for="c in STUDENT_CLASSES" :key="c" :value="c">{{ c }}</option>
-      </select>
-      <select v-model="filter.status" aria-label="Anwesenheit">
-        <option value="">Alle Anwesenheiten</option>
-        <option v-for="st in STUDENT_STATUSES" :key="st" :value="st">{{ st }}</option>
-      </select>
+    <form class="filters card" @submit.prevent>
+      <div class="filter-field">
+        <label for="filter-name" class="sr-only">Name</label>
+        <input
+          id="filter-name"
+          v-model="filter.name"
+          placeholder="Name suchen"
+          aria-label="Name"
+          type="search"
+        />
+      </div>
+
+      <div class="filter-field">
+        <label for="filter-class" class="sr-only">Klasse</label>
+        <select id="filter-class" v-model="filter.class" aria-label="Klasse">
+          <option value="">Alle Klassen</option>
+          <option v-for="c in STUDENT_CLASSES" :key="c" :value="c">{{ c }}</option>
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label for="filter-status" class="sr-only">Anwesenheit</label>
+        <select id="filter-status" v-model="filter.status" aria-label="Anwesenheit">
+          <option value="">Alle Anwesenheiten</option>
+          <option v-for="st in STUDENT_STATUSES" :key="st" :value="st">{{ st }}</option>
+        </select>
+      </div>
+
+      <button v-if="hasActiveFilter" type="button" class="btn btn-sm" @click="resetFilters">
+        Filter zurücksetzen
+      </button>
     </form>
 
-    <p v-if="loading" role="status">Lade …</p>
-    <p v-else-if="error" class="error" role="alert">{{ error }}</p>
-    <p v-else-if="!students.length">Keine Schüler gefunden.</p>
-    <table v-else>
-      <caption class="sr-only">
-        Schülerliste
-      </caption>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Klasse</th>
-          <th>Anwesenheit</th>
-          <th>Aktionen</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="s in students" :key="s.id">
-          <td>
-            <RouterLink :to="`/students/${s.id}`">{{ s.name }}</RouterLink>
-          </td>
-          <td>{{ s.class }}</td>
-          <td>{{ s.status }}</td>
-          <td>
-            <RouterLink :to="`/students/${s.id}/edit`">Bearbeiten</RouterLink>
-            <button type="button" @click="remove(s)">Löschen</button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <LoadingSpinner v-if="loading" label="Lade Schülerliste …" />
+    <p v-else-if="error" class="alert alert-error" role="alert">{{ error }}</p>
+    <p v-else-if="!students.length" class="empty-state">Keine Schüler gefunden.</p>
+
+    <div v-else class="table-wrapper">
+      <table>
+        <caption class="sr-only">
+          Schülerliste
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Klasse</th>
+            <th scope="col">Anwesenheit</th>
+            <th scope="col">Aktionen</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="s in students" :key="s.id">
+            <td>
+              <RouterLink :to="`/students/${s.id}`">{{ s.name }}</RouterLink>
+            </td>
+            <td>
+              <span class="pill">{{ s.class }}</span>
+            </td>
+            <td>
+              <StatusBadge :status="s.status" />
+            </td>
+            <td>
+              <div class="row-actions">
+                <RouterLink :to="`/students/${s.id}/edit`" class="btn btn-sm">
+                  Bearbeiten
+                </RouterLink>
+                <button type="button" class="btn btn-sm btn-danger" @click="remove(s)">
+                  Löschen
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
 
     <nav class="pager" aria-label="Seiten">
-      <button type="button" :disabled="page <= 1" @click="page--">Zurück</button>
-      <span>Seite {{ page }} / {{ lastPage() }}</span>
-      <button type="button" :disabled="page >= lastPage()" @click="page++">Weiter</button>
+      <button type="button" class="btn btn-sm" :disabled="page <= 1" @click="page--">Zurück</button>
+      <span class="pager-info">Seite {{ page }} / {{ lastPage() }}</span>
+      <button type="button" class="btn btn-sm" :disabled="page >= lastPage()" @click="page++">
+        Weiter
+      </button>
     </nav>
   </main>
 </template>
 
 <style scoped>
-.filters,
-.pager {
+.filters {
   display: flex;
-  gap: 0.5rem;
-  margin: 1rem 0;
+  flex-wrap: wrap;
+  gap: 0.75rem;
   align-items: center;
 }
-table {
+
+.filter-field {
+  flex: 1 1 180px;
+}
+
+.filter-field input,
+.filter-field select {
   width: 100%;
-  border-collapse: collapse;
 }
-th,
-td {
-  text-align: left;
-  padding: 0.4rem;
-  border-bottom: 1px solid #8884;
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
 }
-.error {
-  color: var(--color-error);
+
+.pager {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.pager-info {
+  color: var(--color-text-muted);
+  font-size: 0.92rem;
 }
 </style>

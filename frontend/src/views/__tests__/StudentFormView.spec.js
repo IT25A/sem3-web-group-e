@@ -52,7 +52,7 @@ describe('StudentFormView', () => {
     expect(router.currentRoute.value.path).toBe('/students')
   })
 
-  it('verhindert Submit bei zu kurzem Namen und zeigt eine Fehlermeldung', async () => {
+  it('validiert Name, Geburtsdatum (inkl. Zukunft) und E-Mail', async () => {
     const createSpy = vi.spyOn(studentsApi, 'createStudent')
     const { wrapper } = await mountAt('/students/new')
 
@@ -63,6 +63,18 @@ describe('StudentFormView', () => {
 
     expect(createSpy).not.toHaveBeenCalled()
     expect(wrapper.text()).toContain('Name muss mindestens 2 Zeichen lang sein.')
+
+    await wrapper.find('#student-name').setValue('Lisa Test')
+    await wrapper.find('#student-birthdate').setValue('2099-01-01')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Geburtsdatum darf nicht in der Zukunft liegen.')
+
+    await wrapper.find('#student-birthdate').setValue('2010-05-10')
+    await wrapper.find('#student-email').setValue('ungueltig')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Bitte eine gültige E-Mail-Adresse angeben.')
   })
 
   it('lädt Daten im Bearbeiten-Modus und aktualisiert beim Submit', async () => {
@@ -84,5 +96,10 @@ describe('StudentFormView', () => {
       status: 'anwesend',
     })
     expect(router.currentRoute.value.path).toBe('/students')
+  })
+
+  it('zeigt Fehlerzustand wenn Schüler zum Bearbeiten nicht existiert', async () => {
+    const { wrapper } = await mountAt('/students/9999/edit')
+    expect(wrapper.text()).toContain('Schüler konnte nicht geladen werden.')
   })
 })

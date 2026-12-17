@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect } from 'vitest'
-import router from '../index'
+import router, { routes } from '../index'
 import { clearSession, setSession } from '../../stores/auth'
 
 beforeEach(() => {
@@ -8,6 +8,26 @@ beforeEach(() => {
 })
 
 describe('router', () => {
+  it('definiert alle 12 Unterseiten plus 404-Fallback', () => {
+    expect(routes).toHaveLength(13)
+    const names = routes.map((r) => r.name)
+    expect(names).toEqual([
+      'home',
+      'login',
+      'register',
+      'students',
+      'student-new',
+      'student-detail',
+      'student-edit',
+      'saved',
+      'profile',
+      'stats',
+      'about',
+      'imprint',
+      'not-found',
+    ])
+  })
+
   it('leitet unangemeldete Nutzer auf geschützten Routen zum Login um', async () => {
     await router.push('/profile')
     await router.isReady()
@@ -27,5 +47,13 @@ describe('router', () => {
 
     expect(router.currentRoute.value.name).toBe('profile')
     expect(document.title).toBe('Profil – SchulKompass')
+  })
+
+  it('löst unbekannte Pfade auf die 404-Route auf', async () => {
+    await router.push('/unbekannter-pfad')
+    await router.isReady()
+
+    expect(router.currentRoute.value.name).toBe('not-found')
+    expect(document.title).toBe('404 – SchulKompass')
   })
 })

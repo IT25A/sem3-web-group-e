@@ -30,6 +30,16 @@ export default defineConfig([
     files: ['src/**/__tests__/*'],
   },
 
+  {
+    name: 'app/node-scripts',
+    files: ['scripts/**/*.mjs', 'src/test/**/*.js'],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+      },
+    },
+  },
+
   ...pluginOxlint.buildFromOxlintConfigFile('.oxlintrc.json'),
 
   skipFormatting,

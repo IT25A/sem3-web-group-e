@@ -16,7 +16,7 @@ describe('StudentListView', () => {
     expect(wrapper.text()).toContain('Lukas Bergmann')
   })
 
-  it('filtert nach Name, Klasse und Anwesenheit', async () => {
+  it('filtert nach Name, Klasse und Anwesenheit und setzt Filter zurück', async () => {
     const wrapper = mountView()
     await flushPromises()
 
@@ -37,6 +37,10 @@ describe('StudentListView', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('Sophie Becker')
     expect(wrapper.text()).not.toContain('Emilia Richter')
+
+    await wrapper.find('.filters button').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Lukas Bergmann')
   })
 
   it('blättert zwischen den Seiten (Pagination)', async () => {
@@ -83,5 +87,12 @@ describe('StudentListView', () => {
     await flushPromises()
 
     expect(deleteSpy).not.toHaveBeenCalled()
+  })
+
+  it('zeigt Fehlerzustand wenn die Schülerliste nicht geladen werden kann', async () => {
+    vi.spyOn(studentsApi, 'listStudents').mockRejectedValueOnce(new Error('API down'))
+    const wrapper = mountView()
+    await flushPromises()
+    expect(wrapper.text()).toContain('API down')
   })
 })

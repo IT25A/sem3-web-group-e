@@ -48,8 +48,8 @@
 | 6 | `/students/:id` | Detail inkl. Einträge (Fehlzeit/Note/Bemerkung), Löschen | #4, #7, #8 | Eintrags-Formular (3 Felder) | Person B | ✅ |
 | 7 | `/students/:id/edit` | Schüler bearbeiten (Auth) | #4, #6 | Formular (5 Felder) | Person B | ✅ |
 | 8 | `/saved` | Lokale Notizen (Erstellen, Lesen, Ändern, Löschen) | – | Client-Storage CRUD (`localStorage`, Schlüssel `schulkompass.notes`), Formular (3 Felder) | Person C | ✅ |
-| 9 | `/profile` | Benutzerprofil (Auth), Dark-Mode-Einstellung, Logout | – | Theme in `localStorage` (`schulkompass.theme`) | Person C | ✅ |
-| 10 | `/stats` | Auswertung: Schüler pro Klasse (Balkendiagramm), Anwesenheit | #9 | – | Person C | ✅ |
+| 9 | `/profile` | Benutzerprofil (Auth), Dark-Mode-Einstellung (synchron mit Header-Toggle), Logout | – | Theme in `localStorage` (`schulkompass.theme`) | Person C | ✅ |
+| 10 | `/stats` | Auswertung: Schüler pro Klasse (Balkendiagramm), Anwesenheit, WebAssembly-Monte-Carlo-Prognose | #9 | – | Person C | ✅ |
 | 11 | `/about` | Info zum Projekt, API-Status (online/offline) | #3 | – | Person C | ✅ |
 | 12 | `/imprint` | Impressum | – | – | Person B / C | ✅ |
 
@@ -60,6 +60,6 @@
 ## 3. Abnahme-Check (vor letztem Commit auf `main`)
 - [ ] **100 % Endpoint-Abdeckung:** Jeder der 9 Endpoints oben hat mindestens eine echte Frontend-Seite eingetragen und funktioniert end-to-end.
 - [ ] **9+ API-Interaktionen:** Mindestens 9 verschiedene API-Interaktionen im Frontend umgesetzt.
-- [ ] **12 Unterseiten:** Alle 12 Routen der SPA sind erreichbar, verlinkt und fehlerfrei (inkl. sinnvollem 404-Fallback).
-- [ ] **Filter & Pagination:** Ein Datensatz unterstützt Pagination + Filterung nach mindestens **3 Eigenschaften** über API & UI.
-- [ ] **Formular & Storage:** Mindestens 1 Formular mit **> 3 Feldern** + Submit-Logik und vollständiges **CRUD** auf LocalStorage/SessionStorage/IndexedDB verifiziert.
+- [x] **12 Unterseiten:** Alle 12 Routen der SPA sind erreichbar, verlinkt und fehlerfrei (inkl. sinnvollem 404-Fallback).
+- [ ] **Filter & Pagination:** Ein Datensatz unterstützt Pagination + Filterung nach mindestens **3 Eigenschaften** über API & UI (Frontend ✅, Backend ⬜).
+- [x] **Formular & Storage:** Mindestens 1 Formular mit **> 3 Feldern** + Submit-Logik und vollständiges **CRUD** auf LocalStorage/SessionStorage/IndexedDB verifiziert.

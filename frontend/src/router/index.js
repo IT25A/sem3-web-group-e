@@ -2,7 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { isAuthenticated } from '../stores/auth'
 
 /**
- * Routen gemäß docs/requirements-matrix.md (12 Unterseiten).
+ * Routen gemäß docs/requirements-matrix.md (12 Unterseiten + 404-Fallback).
  * `meta.requiresAuth` markiert geschützte Seiten (Guard unten).
  */
 export const routes = [
@@ -86,16 +86,25 @@ export const routes = [
   },
 ]
 
+/**
+ * Globaler Navigations-Guard: setzt den Seitentitel und schützt Auth-Routen.
+ * @param {import('vue-router').RouteLocationNormalized} to Zielroute
+ * @returns {import('vue-router').RouteLocationRaw | undefined} Redirect-Ziel oder undefined
+ */
+export function authGuard(to) {
+  document.title = to.meta?.title ? `${to.meta.title} – SchulKompass` : 'SchulKompass'
+  if (to.meta?.requiresAuth && !isAuthenticated.value) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+  return undefined
+}
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
+  scrollBehavior: () => ({ top: 0 }),
 })
 
-router.beforeEach((to) => {
-  document.title = `${to.meta.title ?? ''} – SchulKompass`
-  if (to.meta.requiresAuth && !isAuthenticated.value) {
-    return { name: 'login', query: { redirect: to.fullPath } }
-  }
-})
+router.beforeEach(authGuard)
 
 export default router

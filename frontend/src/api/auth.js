@@ -1,4 +1,4 @@
-import { request, USE_MOCK } from './client'
+import { ApiError, request, USE_MOCK } from './client'
 
 /**
  * Auth-API (Endpoints #1 & #2 laut Contract).
@@ -17,8 +17,9 @@ const mockUsers = [
 
 /**
  * Meldet einen Benutzer an und liefert Token sowie Benutzerprofil (POST /auth/login).
- * @param {{email: string, password: string}} credentials
- * @returns {Promise<{token: string, user: {name: string, email: string, subject: string, role: string}}>}
+ * @param {{email: string, password: string}} credentials Zugangsdaten
+ * @returns {Promise<{token: string, user: {name: string, email: string, subject: string, role: string}}>} Session-Objekt
+ * @throws {ApiError} Bei ungültigen Zugangsdaten (401) oder API-Fehlern
  */
 export async function login({ email, password }) {
   if (!USE_MOCK) {
@@ -29,7 +30,7 @@ export async function login({ email, password }) {
     (u) => u.email.toLowerCase() === normalizedEmail && u.password === password,
   )
   if (!found) {
-    throw new Error('E-Mail oder Passwort falsch.')
+    throw new ApiError(401, 'E-Mail oder Passwort falsch.', 'INVALID_CREDENTIALS')
   }
   return {
     token: `mock-token-${Date.now()}`,
@@ -44,8 +45,9 @@ export async function login({ email, password }) {
 
 /**
  * Registriert einen neuen Lehrer und liefert Token sowie Benutzerprofil (POST /auth/register).
- * @param {{name: string, email: string, subject: string, password: string}} data
- * @returns {Promise<{token: string, user: {name: string, email: string, subject: string, role: string}}>}
+ * @param {{name: string, email: string, subject: string, password: string}} data Registrierungsdaten
+ * @returns {Promise<{token: string, user: {name: string, email: string, subject: string, role: string}}>} Session-Objekt
+ * @throws {ApiError} Bei bereits registrierter E-Mail (409) oder API-Fehlern
  */
 export async function register({ name, email, subject, password }) {
   if (!USE_MOCK) {
@@ -56,7 +58,7 @@ export async function register({ name, email, subject, password }) {
   }
   const normalizedEmail = email.trim().toLowerCase()
   if (mockUsers.some((u) => u.email.toLowerCase() === normalizedEmail)) {
-    throw new Error('E-Mail bereits registriert.')
+    throw new ApiError(409, 'E-Mail bereits registriert.', 'EMAIL_EXISTS')
   }
   const newUser = {
     name: name.trim(),

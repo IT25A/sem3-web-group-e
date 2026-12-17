@@ -1,12 +1,20 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { getStudentStats } from '../api/students'
+import { formatApiError } from '../api/client'
+import LoadingSpinner from '../components/LoadingSpinner.vue'
+import StatusBadge from '../components/StatusBadge.vue'
 
 const latest = ref([])
 const total = ref(0)
 const absentCount = ref(0)
 const loading = ref(false)
 const error = ref('')
+
+const attendanceRate = computed(() => {
+  if (total.value <= 0) return 0
+  return Math.round(((total.value - absentCount.value) / total.value) * 1000) / 10
+})
 
 /** Lädt die Dashboard-Kennzahlen (GET /students/stats). */
 async function load() {
@@ -17,8 +25,8 @@ async function load() {
     total.value = res.total
     absentCount.value = res.notPresent
     latest.value = res.latest
-  } catch {
-    error.value = 'Übersicht konnte nicht geladen werden.'
+  } catch (err) {
+    error.value = formatApiError(err, 'Übersicht konnte nicht geladen werden.')
   } finally {
     loading.value = false
   }
@@ -28,67 +36,190 @@ onMounted(load)
 </script>
 
 <template>
-  <main>
-    <h1>SchulKompass</h1>
-    <p>Digitale Schülerverwaltung: Schüler erfassen, filtern und Schüler-Einträge pflegen.</p>
+  <main id="main-content">
+    <section class="hero card">
+      <div>
+        <h1>SchulKompass</h1>
+        <p class="page-subtitle">
+          Digitale Schülerverwaltung für die Sekundarstufe I: Schüler erfassen, filtern und
+          Schüler-Einträge zentral pflegen.
+        </p>
+      </div>
+      <div class="hero-actions">
+        <RouterLink to="/students" class="btn btn-primary">Zur Schülerliste</RouterLink>
+        <RouterLink to="/students/new" class="btn">+ Schüler anlegen</RouterLink>
+      </div>
+    </section>
 
-    <p v-if="loading" role="status">Lade …</p>
-    <p v-else-if="error" class="error" role="alert">{{ error }}</p>
+    <LoadingSpinner v-if="loading" label="Lade Übersicht …" />
+
+    <div v-else-if="error" class="alert alert-error error-row" role="alert">
+      <span>{{ error }}</span>
+      <button type="button" class="btn btn-sm" @click="load">Erneut laden</button>
+    </div>
+
     <template v-else>
       <section class="kpis" aria-label="Kennzahlen">
-        <div class="kpi">
-          <strong data-test="total">{{ total }}</strong>
-          <span>Schüler gesamt</span>
+        <div class="kpi card">
+          <span class="kpi-label">Schüler gesamt</span>
+          <strong class="kpi-value" data-test="total">{{ total }}</strong>
         </div>
-        <div class="kpi">
-          <strong data-test="absent">{{ absentCount }}</strong>
-          <span>heute nicht anwesend</span>
+        <div class="kpi card">
+          <span class="kpi-label">heute nicht anwesend</span>
+          <strong class="kpi-value" data-test="absent">{{ absentCount }}</strong>
+        </div>
+        <div class="kpi card">
+          <span class="kpi-label">Anwesenheitsquote</span>
+          <strong class="kpi-value">{{ attendanceRate }} %</strong>
         </div>
       </section>
 
-      <section aria-labelledby="latest-heading">
+      <section class="card" aria-labelledby="latest-heading">
         <h2 id="latest-heading">Zuletzt angelegt</h2>
-        <p v-if="!latest.length">Noch keine Schüler vorhanden.</p>
-        <ul v-else>
-          <li v-for="s in latest" :key="s.id">
-            <RouterLink :to="`/students/${s.id}`">{{ s.name }}</RouterLink>
-            ({{ s.class }})
+        <p v-if="!latest.length" class="empty-state">Noch keine Schüler vorhanden.</p>
+        <ul v-else class="latest-list">
+          <li v-for="s in latest" :key="s.id" class="latest-item">
+            <div class="latest-main">
+              <RouterLink :to="`/students/${s.id}`">{{ s.name }}</RouterLink>
+              <span class="pill">Klasse {{ s.class }}</span>
+            </div>
+            <StatusBadge :status="s.status" />
           </li>
         </ul>
       </section>
     </template>
 
-    <section aria-labelledby="quick-heading">
+    <section class="card" aria-labelledby="quick-heading">
       <h2 id="quick-heading">Schnellzugriff</h2>
       <nav class="quick" aria-label="Schnellzugriff">
-        <RouterLink to="/students">Alle Schüler</RouterLink>
-        <RouterLink to="/students/new">+ Schüler anlegen</RouterLink>
-        <RouterLink to="/saved">Gespeicherte Notizen</RouterLink>
-        <RouterLink to="/stats">Statistik</RouterLink>
+        <RouterLink to="/students" class="quick-tile">
+          <strong>Alle Schüler</strong>
+          <span>Durchsuchen, filtern und paginieren</span>
+        </RouterLink>
+        <RouterLink to="/students/new" class="quick-tile">
+          <strong>+ Schüler anlegen</strong>
+          <span>Neuen Datensatz erfassen</span>
+        </RouterLink>
+        <RouterLink to="/saved" class="quick-tile">
+          <strong>Gespeicherte Notizen</strong>
+          <span>Lokale Merkliste im Browser</span>
+        </RouterLink>
+        <RouterLink to="/stats" class="quick-tile">
+          <strong>Statistik &amp; Prognose</strong>
+          <span>Klassenauswertung per WebAssembly</span>
+        </RouterLink>
       </nav>
     </section>
   </main>
 </template>
 
 <style scoped>
-.kpis,
-.quick {
+.hero {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
-  margin: 1rem 0;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem 1.5rem;
 }
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.error-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 1rem;
+}
+
 .kpi {
   display: flex;
   flex-direction: column;
-  padding: 1rem 1.5rem;
-  border: 1px solid #8884;
-  border-radius: 8px;
+  gap: 0.25rem;
 }
-.kpi strong {
+
+.kpi-label {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.kpi-value {
   font-size: 2rem;
+  line-height: 1.15;
+  color: var(--color-heading);
 }
-.error {
-  color: var(--color-error);
+
+.latest-list {
+  list-style: none;
+  padding: 0;
+  margin-top: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.latest-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+}
+
+.latest-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.quick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+}
+
+.quick-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
+  text-decoration: none;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.quick-tile:hover {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  transform: translateY(-2px);
+}
+
+.quick-tile strong {
+  color: var(--color-heading);
+}
+
+.quick-tile span {
+  color: var(--color-text-muted);
+  font-size: 0.86rem;
 }
 </style>

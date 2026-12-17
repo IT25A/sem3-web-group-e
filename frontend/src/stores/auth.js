@@ -9,9 +9,9 @@ const STORAGE_KEY = 'schulkompass.auth'
  * @returns {{user: AuthUser | null, token: string | null}}
  */
 function loadInitialState() {
-  const raw = localStorage.getItem(STORAGE_KEY)
-  if (!raw) return { user: null, token: null }
   try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return { user: null, token: null }
     const parsed = JSON.parse(raw)
     if (parsed && typeof parsed.token === 'string' && parsed.user) {
       return { user: parsed.user, token: parsed.token }
@@ -36,12 +36,16 @@ export const isAuthenticated = computed(() => Boolean(authState.token))
 
 /**
  * Speichert eine gültige Benutzersitzung im State und im LocalStorage.
- * @param {{user: AuthUser, token: string}} session
+ * @param {{user: AuthUser, token: string}} session Sitzungsdaten aus Login/Registrierung
  */
 export function setSession({ user, token }) {
   authState.user = user
   authState.token = token
-  localStorage.setItem(STORAGE_KEY, JSON.stringify({ user, token }))
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ user, token }))
+  } catch {
+    // Ignoriert Speicherfehler im privaten Browser-Modus
+  }
 }
 
 /**
@@ -50,12 +54,16 @@ export function setSession({ user, token }) {
 export function clearSession() {
   authState.user = null
   authState.token = null
-  localStorage.removeItem(STORAGE_KEY)
+  try {
+    localStorage.removeItem(STORAGE_KEY)
+  } catch {
+    // Ignoriert Speicherfehler im privaten Browser-Modus
+  }
 }
 
 /**
  * Gibt das aktuelle Auth-Token oder null zurück.
- * @returns {string | null}
+ * @returns {string | null} Bearer-Token oder null
  */
 export function getToken() {
   return authState.token

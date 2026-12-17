@@ -55,16 +55,44 @@ describe('StudentDetailView', () => {
     expect(wrapper.find('#entry-note').element.value).toBe('')
   })
 
-  it('verhindert das Absenden bei zu kurzem Eintragstext', async () => {
-    const spy = vi.spyOn(studentsApi, 'addStudentEntry')
+  it('validiert Datum und Eintragstext und behandelt Speicherfehler', async () => {
+    const spy = vi.spyOn(studentsApi, 'addStudentEntry').mockRejectedValueOnce(new Error('Fail'))
     const { wrapper } = await mountAt('/students/1')
 
+    await wrapper.find('#entry-date').setValue('')
+    await wrapper.find('.entry-form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Bitte ein Datum angeben.')
+
+    await wrapper.find('#entry-date').setValue('2026-12-15')
     await wrapper.find('#entry-note').setValue('A')
     await wrapper.find('.entry-form').trigger('submit')
     await flushPromises()
-
     expect(spy).not.toHaveBeenCalled()
     expect(wrapper.text()).toContain('Eintragstext muss mindestens 2 Zeichen lang sein.')
+
+    await wrapper.find('#entry-note').setValue('Gültiger Eintrag')
+    await wrapper.find('.entry-form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Fail')
+  })
+
+  it('löscht Schüler nach Bestätigung und zeigt Fehler bei Löschfehler', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const delSpy = vi
+      .spyOn(studentsApi, 'deleteStudent')
+      .mockRejectedValueOnce(new Error('Delete Error'))
+      .mockResolvedValueOnce(null)
+    const { wrapper, router } = await mountAt('/students/1')
+
+    await wrapper.find('.actions button').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Delete Error')
+
+    await wrapper.find('.actions button').trigger('click')
+    await flushPromises()
+    expect(delSpy).toHaveBeenCalledWith(1)
+    expect(router.currentRoute.value.path).toBe('/students')
   })
 
   it('zeigt Fehlerzustand bei unbekannter Schüler-ID', async () => {

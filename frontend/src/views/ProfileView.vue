@@ -1,78 +1,142 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { authState, clearSession } from '../stores/auth'
+import { currentTheme, initTheme, setTheme } from '../stores/theme'
+import { showToast } from '../stores/toast'
 
-const THEME_KEY = 'schulkompass.theme'
 const router = useRouter()
 
-const theme = ref(localStorage.getItem(THEME_KEY) ?? 'light')
+const initials = computed(() => {
+  if (!authState.user?.name) return 'L'
+  return authState.user.name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? '')
+    .join('')
+})
 
-/** Übernimmt das gewählte Farbschema und speichert es im LocalStorage. */
+/**
+ * Übernimmt das gewählte Farbschema und speichert es im LocalStorage.
+ * @param {'light' | 'dark'} nextTheme Gewünschtes Farbschema
+ */
 function applyTheme(nextTheme) {
-  theme.value = nextTheme
-  localStorage.setItem(THEME_KEY, nextTheme)
-  document.documentElement.dataset.theme = nextTheme
+  setTheme(nextTheme)
 }
 
 /** Meldet den Benutzer ab und leitet zur Login-Seite weiter. */
 async function onLogout() {
   clearSession()
+  showToast('Erfolgreich abgemeldet.', 'info')
   await router.push('/login')
 }
+
+onMounted(() => {
+  initTheme()
+})
 </script>
 
 <template>
-  <main>
-    <h1>Profil</h1>
+  <main id="main-content">
+    <div class="page-header">
+      <h1>Profil</h1>
+    </div>
 
-    <dl v-if="authState.user" class="profile-details">
-      <dt>Name</dt>
-      <dd>{{ authState.user.name }}</dd>
-      <dt>E-Mail</dt>
-      <dd>{{ authState.user.email }}</dd>
-      <dt>Fach</dt>
-      <dd>{{ authState.user.subject }}</dd>
-      <dt>Rolle</dt>
-      <dd>{{ authState.user.role }}</dd>
-    </dl>
+    <section class="card profile-card">
+      <div v-if="authState.user" class="profile-head">
+        <div class="avatar" aria-hidden="true">{{ initials }}</div>
+        <div>
+          <h2>{{ authState.user.name }}</h2>
+          <span class="pill">{{ authState.user.role }}</span>
+        </div>
+      </div>
 
-    <section class="theme-box">
-      <h2>Darstellung</h2>
-      <div class="theme-actions">
-        <button type="button" :aria-pressed="theme === 'light'" @click="applyTheme('light')">
-          Hell
-        </button>
-        <button type="button" :aria-pressed="theme === 'dark'" @click="applyTheme('dark')">
-          Dunkel
-        </button>
+      <dl v-if="authState.user" class="profile-details">
+        <dt>Name</dt>
+        <dd>{{ authState.user.name }}</dd>
+        <dt>E-Mail</dt>
+        <dd>{{ authState.user.email }}</dd>
+        <dt>Fach</dt>
+        <dd>{{ authState.user.subject }}</dd>
+        <dt>Rolle</dt>
+        <dd>{{ authState.user.role }}</dd>
+      </dl>
+
+      <section class="theme-box" aria-labelledby="theme-heading">
+        <h2 id="theme-heading">Darstellung</h2>
+        <p class="page-subtitle">
+          Die Theme-Einstellung wird lokal im Browser gespeichert (<code>schulkompass.theme</code>).
+        </p>
+        <div class="theme-actions">
+          <button
+            type="button"
+            class="btn"
+            :class="{ 'btn-primary': currentTheme === 'light' }"
+            :aria-pressed="currentTheme === 'light'"
+            @click="applyTheme('light')"
+          >
+            Hell
+          </button>
+          <button
+            type="button"
+            class="btn"
+            :class="{ 'btn-primary': currentTheme === 'dark' }"
+            :aria-pressed="currentTheme === 'dark'"
+            @click="applyTheme('dark')"
+          >
+            Dunkel
+          </button>
+        </div>
+      </section>
+
+      <div>
+        <button type="button" class="btn btn-danger logout-btn" @click="onLogout">Logout</button>
       </div>
     </section>
-
-    <button type="button" class="logout-btn" @click="onLogout">Logout</button>
   </main>
 </template>
 
 <style scoped>
+.profile-card {
+  max-width: 34rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.avatar {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  border: 1px solid var(--color-border);
+}
+
 .profile-details {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 0.4rem 1.2rem;
-  margin: 1rem 0 1.5rem;
+  gap: 0.5rem 1.5rem;
 }
-.profile-details dt {
-  font-weight: 600;
-}
+
 .theme-box {
-  margin-bottom: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
 }
+
 .theme-actions {
   display: flex;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-.theme-actions button[aria-pressed='true'] {
-  font-weight: 700;
-  text-decoration: underline;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.75rem;
 }
 </style>

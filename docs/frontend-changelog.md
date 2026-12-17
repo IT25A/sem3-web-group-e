@@ -45,3 +45,20 @@ Hinweise:
 - **Bereinigung:** Unbenutzte `PlaceholderView.vue` entfernt; veraltete Begriffe in `docs/requirements-matrix.md` (`Schüler-Einträge`), `.github/pull_request_template.md` (`/students`), `docs/code-style.md` und `docs/architecture.md` (nur Frontend-Teile) aktualisiert.
 - **README:** Funktionsumfang, Build-/Lint-Befehle, Hinweis auf Mock-Modus (`frontend/.env.example`), Demo-Login und Link auf dieses Protokoll ergänzt (Backend-`_TODO_`s unverändert).
 - **Tests:** Tests für Pagination, alle 3 Filter und Löschen (`StudentListView.spec.js`), `localStorage`-Initialisierung/Fehlerbehandlung (`auth.spec.js`), Router-Auth-Guard (`router.spec.js`) und Skip-Link/Navigation (`App.spec.js`) ergänzt.
+
+## 2026-12-17 – WebAssembly-Analyse, Designsystem, Komponenten, API-Hardening & Test-Ausbau
+
+- **WebAssembly (`frontend/src/wasm/` & `frontend/scripts/build-wasm.mjs`):**
+  - Eigenes WebAssembly-MVP-Modul (`stats.wat` → `stats.wasm`) inkl. Zero-Dependency-Compiler und Selbsttest erstellt (`computeAttendancePermille`, `computeClassStats`, `simulateAttendanceRisk`).
+  - `statsWasm.js` integriert die Berechnungen (Klassenverteilung, Standardabweichung, Gini-Balance-Score, Monte-Carlo-Anwesenheitsprognose inkl. 95-%-Perzentil) samt JS-Fallback in `StatsView.vue`.
+- **API-Layer, Stores & Router:**
+  - `client.js`: JSON-Fehlerpayload-Parsing (`error.code`, `error.details`), `204`/leere Antworten und zentrale `formatApiError`-Übersetzung; konsistentes `ApiError`-Werfen (401/404/409) in `auth.js` und `students.js`; Leerzeichen-Trimming und `totalPages` in `listStudents`.
+  - `stores/theme.js` & `stores/toast.js`: Zentrales Theme-Management (synchron zwischen Header-Toggle und `ProfileView`) sowie reaktives Toast-System (`AppToast.vue`).
+  - Sichere `localStorage`-Zugriffe in `stores/auth.js` und `storage/notes.js`; `authGuard`-Export und `scrollBehavior` in `router/index.js`.
+- **Designsystem, Standards & UI-Komponenten:**
+  - `base.css` & `main.css`: Vollständige Light-/Dark-Mode-Design-Tokens mit `color-scheme`, Entfernung des veralteten `clip: rect(...)` (ersetzt durch `clip-path: inset(50%)`), Entfernung von `font-weight: normal` aus dem `*`-Reset, Seiten-/Listen-Animationen inkl. `prefers-reduced-motion`.
+  - Neue Komponenten: `StatusBadge.vue`, `LoadingSpinner.vue`, `AppToast.vue`.
+  - `App.vue` & alle 13 Views aufgewertet (SVG-Kompass-Logo, mobiles Navigationsmenü, globaler Theme-Toggle, `id="main-content"` auf allen `<main>`-Elementen, `<th scope="col">`, `<label for="...">`, Zukunfts-Geburtsdatum-Prüfung, Kategorie-Filter in `SavedNotesView`, Demo-Daten-Button in `LoginView`, Race-Condition-Schutz in `StudentListView`).
+- **Tests & Dokumentation:**
+  - Neue Test-Suites für `statsWasm`, `theme`, `toast` und `auth`-API sowie Ausbau bestehender Tests (60 Tests in 16 Dateien, > 90 % Line-Coverage).
+  - `README.md`, `docs/requirements-matrix.md`, `docs/architecture.md`, `docs/code-style.md`, `docs/vorbereitung.md` und `docs/wissenschaftlicher-text-gliederung.md` für das Frontend vervollständigt (Backend-`_TODO_`s unverändert).
