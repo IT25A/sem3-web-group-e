@@ -17,7 +17,7 @@
 - **Variablen & Funktionen:** `camelCase` (`getUserById`, `submitItemForm`)
 - **Klassen, Typen, Komponenten:** `PascalCase` (`ItemCard`, `AuthController`)
 - **Konstanten / Env-Keys:** `UPPER_SNAKE_CASE` (`API_BASE_URL`, `DEFAULT_PAGE_SIZE`)
-- **API-Routen:** Plural, kleingeschrieben, `kebab-case` (z. B. `/api/v1/study-cards`)
+- **API-Routen:** Plural, kleingeschrieben, `kebab-case` (z. B. `/api/students`, `/api/students/:id/entries`)
 - **Branches & Commits:** `feat/<thema>`, `fix/<thema>` · Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`)
 
 ---
@@ -53,4 +53,4 @@ export async function fetchItems(filter) {
 ## 5. Testing & Coverage (Begeisterungsmerkmal: min. 30 % Line-Coverage)
 - **Frontend:** Unit- & Komponenten-Tests mit **Vitest + Vue Test Utils + @vitest/coverage-v8** (inkl. WebAssembly-Tests über vorgeladenes `stats.wasm` in `src/test/setup.js`), Ziel **≥ 30 % Line-Coverage**.
 - **Backend:** Unit- & Integrations-Tests (z. B. Auth/Registrierung, CRUD-Endpoints, Pagination/Filter, Fehlerfälle), Ziel **≥ 30 % Line-Coverage**.
-- **Test-Benennung:** `*.test.js` / `*.test.ts` (bzw. `*.spec.*`) mit klarem `describe` / `it`-Aufbau.
+- **Test-Benennung:** `*.spec.js` (Frontend) bzw. `*.test.js` / `*.test.ts` mit klarem `describe` / `it`-Aufbau.

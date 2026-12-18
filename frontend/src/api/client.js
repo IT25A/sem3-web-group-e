@@ -1,4 +1,7 @@
-const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000/api'
+const BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api').replace(
+  /\/+$/,
+  '',
+)
 
 /**
  * Steuert zentral, ob die API-Module Mock-Daten liefern (`VITE_USE_MOCK !== 'false'`).
@@ -34,6 +37,7 @@ export async function request(path, { method = 'GET', body, token } = {}) {
   const res = await fetch(`${BASE_URL}${path}`, {
     method,
     headers: {
+      Accept: 'application/json',
       ...(body !== undefined && { 'Content-Type': 'application/json' }),
       ...(token && { Authorization: `Bearer ${token}` }),
     },
@@ -47,7 +51,7 @@ export async function request(path, { method = 'GET', body, token } = {}) {
     const details = Array.isArray(errObj?.details) ? errObj.details : []
     throw new ApiError(res.status, message, code, details)
   }
-  if (res.status === 204 || res.headers?.get?.('content-length') === '0') {
+  if (res.status === 204 || res.status === 205 || res.headers?.get?.('content-length') === '0') {
     return null
   }
   return res.json()
@@ -75,9 +79,18 @@ export function formatApiError(err, fallback) {
     if (err.status === 409) {
       return err.message || 'Eintrag existiert bereits.'
     }
-    if (err.status === 400 && err.message) {
+    if ((err.status === 400 || err.status === 422) && err.message) {
       return err.message
     }
+    if (err.status >= 500) {
+      return fallback || 'Serverfehler. Bitte später erneut versuchen.'
+    }
+  }
+  if (
+    err instanceof TypeError &&
+    /^(Failed to fetch|Load failed|NetworkError)/i.test(err.message)
+  ) {
+    return 'Server nicht erreichbar. Bitte Verbindung oder Backend prüfen.'
   }
   if (err instanceof Error && err.message && !(err instanceof ApiError)) {
     return err.message

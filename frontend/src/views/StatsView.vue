@@ -4,6 +4,7 @@ import { formatApiError } from '../api/client'
 import { getStudentStats, STUDENT_CLASSES, STUDENT_STATUSES } from '../api/students'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
 import StatusBadge from '../components/StatusBadge.vue'
+import { formatDecimalDe } from '../utils/format'
 import { analyzeClassDistribution, runAttendanceForecast } from '../wasm/statsWasm'
 
 const stats = ref(null)
@@ -17,7 +18,7 @@ const error = ref('')
 
 /** Schüleranzahl je Klasse (nur Klassen mit mindestens einem Schüler). */
 const perClass = computed(() =>
-  STUDENT_CLASSES.map((c) => ({ label: c, count: stats.value?.perClass[c] ?? 0 })).filter(
+  STUDENT_CLASSES.map((c) => ({ label: c, count: stats.value?.perClass?.[c] ?? 0 })).filter(
     (row) => row.count > 0,
   ),
 )
@@ -26,7 +27,7 @@ const perClass = computed(() =>
 const perStatus = computed(() => {
   const total = stats.value?.total ?? 0
   return STUDENT_STATUSES.map((st) => {
-    const count = stats.value?.perStatus[st] ?? 0
+    const count = stats.value?.perStatus?.[st] ?? 0
     const share = total > 0 ? Math.round((count / total) * 1000) / 10 : 0
     return { label: st, count, share }
   })
@@ -45,6 +46,8 @@ async function computeForecast() {
       schoolDays: schoolDays.value,
       runs: runs.value,
     })
+  } catch (err) {
+    error.value = formatApiError(err, 'Prognose konnte nicht berechnet werden.')
   } finally {
     simulating.value = false
   }
@@ -56,7 +59,7 @@ async function load() {
   error.value = ''
   try {
     stats.value = await getStudentStats()
-    const counts = STUDENT_CLASSES.map((c) => stats.value.perClass[c] ?? 0).filter((n) => n > 0)
+    const counts = STUDENT_CLASSES.map((c) => stats.value?.perClass?.[c] ?? 0).filter((n) => n > 0)
     distribution.value = await analyzeClassDistribution(counts)
     await computeForecast()
   } catch (err) {
@@ -81,36 +84,38 @@ onMounted(load)
     </div>
 
     <LoadingSpinner v-if="loading" label="Lade Statistik und WebAssembly-Analyse …" />
-    <p v-else-if="error" class="alert alert-error" role="alert">{{ error }}</p>
+    <div v-else-if="error" class="alert alert-error error-row" role="alert">
+      <span>{{ error }}</span>
+      <button type="button" class="btn btn-sm" @click="load">Erneut laden</button>
+    </div>
     <p v-else-if="!stats?.total" class="empty-state">Keine Daten vorhanden.</p>
 
     <template v-else>
-      <section
-        v-if="distribution && forecast"
-        class="kpi-grid"
-        aria-label="Statistische Kennzahlen"
-      >
-        <div class="kpi card">
-          <span class="kpi-label">Schüler gesamt</span>
-          <strong class="kpi-value">{{ stats.total }}</strong>
-        </div>
-        <div class="kpi card">
-          <span class="kpi-label">Anwesenheitsquote</span>
-          <strong class="kpi-value">{{ forecast.attendanceRate }} %</strong>
-        </div>
-        <div class="kpi card">
-          <span class="kpi-label">Belegte Klassen</span>
-          <strong class="kpi-value">{{ distribution.classCount }}</strong>
-        </div>
-        <div class="kpi card">
-          <span class="kpi-label">Ø Klassengröße</span>
-          <strong class="kpi-value">{{ distribution.mean }}</strong>
-          <span class="kpi-sub">StdAbw ±{{ distribution.stdDev }}</span>
-        </div>
-        <div class="kpi card">
-          <span class="kpi-label">Balance-Score</span>
-          <strong class="kpi-value">{{ distribution.balanceScore }} %</strong>
-          <span class="kpi-sub">Gini {{ distribution.giniPercent }} %</span>
+      <section v-if="distribution && forecast" aria-labelledby="stats-kpi-heading">
+        <h2 id="stats-kpi-heading" class="sr-only">Statistische Kennzahlen</h2>
+        <div class="kpi-grid">
+          <div class="kpi card">
+            <span class="kpi-label">Schüler gesamt</span>
+            <strong class="kpi-value">{{ stats.total }}</strong>
+          </div>
+          <div class="kpi card">
+            <span class="kpi-label">Anwesenheitsquote</span>
+            <strong class="kpi-value">{{ formatDecimalDe(forecast.attendanceRate) }} %</strong>
+          </div>
+          <div class="kpi card">
+            <span class="kpi-label">Belegte Klassen</span>
+            <strong class="kpi-value">{{ distribution.classCount }}</strong>
+          </div>
+          <div class="kpi card">
+            <span class="kpi-label">Ø Klassengröße</span>
+            <strong class="kpi-value">{{ formatDecimalDe(distribution.mean) }}</strong>
+            <span class="kpi-sub">StdAbw ±{{ formatDecimalDe(distribution.stdDev) }}</span>
+          </div>
+          <div class="kpi card">
+            <span class="kpi-label">Balance-Score</span>
+            <strong class="kpi-value">{{ formatDecimalDe(distribution.balanceScore) }} %</strong>
+            <span class="kpi-sub">Gini {{ formatDecimalDe(distribution.giniPercent) }} %</span>
+          </div>
         </div>
       </section>
 
@@ -120,15 +125,10 @@ onMounted(load)
           <ul class="bars">
             <li v-for="row in perClass" :key="row.label" data-test="class-row">
               <span class="label">{{ row.label }}</span>
-              <span class="bar-track">
-                <span
-                  class="bar"
-                  :style="{ width: `${(row.count / maxCount) * 100}%` }"
-                  role="img"
-                  :aria-label="`${row.count} Schüler`"
-                ></span>
+              <span class="bar-track" aria-hidden="true">
+                <span class="bar" :style="{ width: `${(row.count / maxCount) * 100}%` }"></span>
               </span>
-              <span class="bar-count">{{ row.count }}</span>
+              <span class="bar-count"> {{ row.count }}<span class="sr-only"> Schüler</span> </span>
             </li>
           </ul>
         </section>
@@ -153,7 +153,7 @@ onMounted(load)
                     <StatusBadge :status="row.label" />
                   </td>
                   <td>{{ row.count }}</td>
-                  <td>{{ row.share }} %</td>
+                  <td>{{ formatDecimalDe(row.share) }} %</td>
                 </tr>
               </tbody>
             </table>
@@ -166,13 +166,13 @@ onMounted(load)
           <div>
             <h2 id="wasm-heading">Anwesenheits-Risikoprognose (Monte-Carlo-Simulation)</h2>
             <p class="page-subtitle">
-              Berechnet {{ forecast.totalSimulatedDays.toLocaleString('de-DE') }} simulierte
-              Schultage aus der aktuellen Abwesenheitsquote ({{ forecast.absenceRate }} %).
+              Berechnet {{ formatDecimalDe(forecast.totalSimulatedDays) }} simulierte Schultage aus
+              der aktuellen Abwesenheitsquote ({{ formatDecimalDe(forecast.absenceRate) }} %).
             </p>
           </div>
           <span class="pill" data-test="wasm-engine">
             Engine: {{ forecast.engine === 'wasm' ? 'WebAssembly' : 'JS-Fallback' }} ({{
-              forecast.durationMs
+              formatDecimalDe(forecast.durationMs)
             }}
             ms)
           </span>
@@ -205,7 +205,9 @@ onMounted(load)
         <div class="forecast-grid">
           <div class="forecast-metric">
             <span class="kpi-label">Erwartete tägliche Ausfälle</span>
-            <strong data-test="forecast-expected">{{ forecast.expectedDailyAbsent }}</strong>
+            <strong data-test="forecast-expected">
+              {{ formatDecimalDe(forecast.expectedDailyAbsent) }}
+            </strong>
           </div>
           <div class="forecast-metric">
             <span class="kpi-label">95-%-Spitzenbelastung</span>
@@ -213,12 +215,14 @@ onMounted(load)
           </div>
           <div class="forecast-metric">
             <span class="kpi-label">Risiko kritischer Tag (&lt; 80 %)</span>
-            <strong data-test="forecast-crit-day">{{ forecast.criticalDayProbability }} %</strong>
+            <strong data-test="forecast-crit-day">
+              {{ formatDecimalDe(forecast.criticalDayProbability) }} %
+            </strong>
           </div>
           <div class="forecast-metric">
             <span class="kpi-label">Risiko im Zeitraum</span>
             <strong data-test="forecast-crit-period">
-              {{ forecast.criticalPeriodProbability }} %
+              {{ formatDecimalDe(forecast.criticalPeriodProbability) }} %
             </strong>
           </div>
           <div class="forecast-metric">
@@ -236,6 +240,14 @@ onMounted(load)
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 0.9rem;
+}
+
+.error-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
 .kpi {

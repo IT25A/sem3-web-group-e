@@ -53,11 +53,16 @@ describe('StatsView', () => {
     expect(wrapper.text()).toContain('5.000 simulierte Schultage')
   })
 
-  it('zeigt Fehlerzustand wenn Statistik nicht geladen werden kann', async () => {
-    vi.spyOn(studentsApi, 'getStudentStats').mockRejectedValue(new Error('Fehler'))
+  it('zeigt Fehlerzustand wenn Statistik nicht geladen werden kann und erlaubt Retry', async () => {
+    const spy = vi.spyOn(studentsApi, 'getStudentStats').mockRejectedValueOnce(new Error('Fehler'))
     const wrapper = mountView(StatsView)
     await flushPromises()
     expect(wrapper.text()).toContain('Fehler')
+
+    spy.mockRestore()
+    await wrapper.find('.error-row button').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-test="wasm-engine"]').text()).toContain('WebAssembly')
   })
 })
 

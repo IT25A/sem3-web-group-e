@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { createNote, deleteNote, listNotes, NOTE_CATEGORIES, updateNote } from '../storage/notes'
 import { showToast } from '../stores/toast'
+import { formatTimestampDe } from '../utils/format'
 
 const notes = ref([])
 const editingId = ref(null)
@@ -17,21 +18,6 @@ const form = reactive({
 const filteredNotes = computed(() =>
   notes.value.filter((n) => !categoryFilter.value || n.category === categoryFilter.value),
 )
-
-/**
- * Formatiert einen ISO-Zeitstempel lesbar auf Deutsch.
- * @param {string} iso ISO-8601-Datum
- * @returns {string} Formatiertes Datum
- */
-function formatTimestamp(iso) {
-  if (!iso) return ''
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleString('de-DE', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  })
-}
 
 /** Setzt Formularfelder und Bearbeitungsmodus zurück. */
 function resetForm() {
@@ -58,8 +44,15 @@ function onSubmit() {
 
   const payload = { title, category: form.category, content }
   if (editingId.value) {
-    updateNote(editingId.value, payload)
-    showToast('Notiz aktualisiert.')
+    try {
+      updateNote(editingId.value, payload)
+      showToast('Notiz aktualisiert.')
+    } catch {
+      validationError.value = 'Notiz konnte nicht aktualisiert werden (nicht mehr vorhanden).'
+      notes.value = listNotes()
+      editingId.value = null
+      return
+    }
   } else {
     createNote(payload)
     showToast('Notiz im Browser gespeichert.')
@@ -114,7 +107,7 @@ onMounted(() => {
 
         <div class="field">
           <label for="note-title">Titel *</label>
-          <input id="note-title" v-model="form.title" type="text" required />
+          <input id="note-title" v-model="form.title" type="text" minlength="2" required />
         </div>
 
         <div class="field">
@@ -126,7 +119,13 @@ onMounted(() => {
 
         <div class="field">
           <label for="note-content">Inhalt *</label>
-          <textarea id="note-content" v-model="form.content" rows="4" required></textarea>
+          <textarea
+            id="note-content"
+            v-model="form.content"
+            rows="4"
+            minlength="2"
+            required
+          ></textarea>
         </div>
 
         <div class="actions">
@@ -139,7 +138,11 @@ onMounted(() => {
 
       <section class="notes-section card">
         <div class="notes-head">
-          <h2>Einträge ({{ notes.length }})</h2>
+          <h2>
+            Einträge ({{
+              categoryFilter ? `${filteredNotes.length} / ${notes.length}` : notes.length
+            }})
+          </h2>
           <div v-if="notes.length" class="filter-wrap">
             <label for="notes-filter-category" class="sr-only">Kategorie filtern</label>
             <select id="notes-filter-category" v-model="categoryFilter">
@@ -161,7 +164,8 @@ onMounted(() => {
             </div>
             <p class="note-content">{{ note.content }}</p>
             <p v-if="note.updatedAt" class="note-time">
-              Aktualisiert: {{ formatTimestamp(note.updatedAt) }}
+              Aktualisiert:
+              <time :datetime="note.updatedAt">{{ formatTimestampDe(note.updatedAt) }}</time>
             </p>
             <div class="actions">
               <button type="button" class="btn btn-sm" @click="startEdit(note)">Bearbeiten</button>

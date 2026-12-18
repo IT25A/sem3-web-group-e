@@ -4,17 +4,11 @@ import { useRouter } from 'vue-router'
 import { authState, clearSession } from '../stores/auth'
 import { currentTheme, initTheme, setTheme } from '../stores/theme'
 import { showToast } from '../stores/toast'
+import { getInitials } from '../utils/format'
 
 const router = useRouter()
 
-const initials = computed(() => {
-  if (!authState.user?.name) return 'L'
-  return authState.user.name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? '')
-    .join('')
-})
+const initials = computed(() => getInitials(authState.user?.name, 'L'))
 
 /**
  * Übernimmt das gewählte Farbschema und speichert es im LocalStorage.

@@ -10,6 +10,11 @@ export default mergeConfig(
       setupFiles: ['./src/test/setup.js'],
       exclude: [...configDefaults.exclude, 'e2e/**'],
       root: fileURLToPath(new URL('./', import.meta.url)),
+      coverage: {
+        provider: 'v8',
+        include: ['src/**/*.{js,vue}'],
+        exclude: ['src/**/__tests__/**', 'src/test/**', 'src/main.js'],
+      },
     },
   }),
 )

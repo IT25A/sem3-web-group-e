@@ -36,26 +36,25 @@ export async function loadStatsWasm() {
 
   instancePromise = (async () => {
     try {
-      if (typeof WebAssembly.instantiateStreaming === 'function' && typeof fetch === 'function') {
-        const res = await fetch(statsWasmUrl)
-        if (!res.ok) throw new Error(`WASM HTTP ${res.status}`)
-        const contentType = res.headers?.get?.('content-type') ?? ''
-        if (contentType.includes('application/wasm')) {
-          const { instance } = await WebAssembly.instantiateStreaming(res)
+      if (typeof fetch !== 'function') return null
+      const res = await fetch(statsWasmUrl)
+      if (!res.ok) throw new Error(`WASM HTTP ${res.status}`)
+      const contentType = res.headers?.get?.('content-type') ?? ''
+      const canStream =
+        typeof WebAssembly.instantiateStreaming === 'function' &&
+        !String(statsWasmUrl).startsWith('data:') &&
+        contentType.includes('application/wasm')
+      if (canStream) {
+        try {
+          const { instance } = await WebAssembly.instantiateStreaming(res.clone())
           return instance
+        } catch {
+          // Fallback auf arrayBuffer(), falls Streaming im Browser/Server fehlschlägt
         }
-        const bytes = await res.arrayBuffer()
-        const { instance } = await WebAssembly.instantiate(bytes)
-        return instance
       }
-      if (typeof fetch === 'function') {
-        const res = await fetch(statsWasmUrl)
-        if (!res.ok) throw new Error(`WASM HTTP ${res.status}`)
-        const bytes = await res.arrayBuffer()
-        const { instance } = await WebAssembly.instantiate(bytes)
-        return instance
-      }
-      return null
+      const bytes = await res.arrayBuffer()
+      const { instance } = await WebAssembly.instantiate(bytes)
+      return instance
     } catch {
       return null
     }
@@ -158,11 +157,11 @@ export async function analyzeClassDistribution(classCounts) {
 
 /**
  * JavaScript-Referenzimplementierung der Monte-Carlo-Anwesenheitssimulation (Fallback).
- * @param {number} totalStudents
- * @param {number} absencePermille
- * @param {number} schoolDays
- * @param {number} runs
- * @param {number} seed
+ * @param {number} totalStudents Gesamtzahl der Schüler
+ * @param {number} absencePermille Abwesenheitswahrscheinlichkeit in Promille (0..1000)
+ * @param {number} schoolDays Anzahl simulierter Unterrichtstage je Lauf
+ * @param {number} runs Anzahl der Monte-Carlo-Läufe
+ * @param {number} seed Startwert für den deterministischen xorshift32-PRNG
  * @returns {{p95: number, expectedCentis: number, critDayPermille: number, maxObs: number, critPeriodPermille: number}}
  */
 function simulateAttendanceRiskJs(totalStudents, absencePermille, schoolDays, runs, seed) {
@@ -216,7 +215,7 @@ function simulateAttendanceRiskJs(totalStudents, absencePermille, schoolDays, ru
 
   return {
     p95,
-    expectedCentis: Math.trunc((totalAbsent * 100 + Math.trunc(totalDays / 2)) / totalDays),
+    expectedCentis: Math.floor((totalAbsent * 100) / totalDays + 0.5),
     critDayPermille: Math.trunc((critDays * 1000 + Math.trunc(totalDays / 2)) / totalDays),
     maxObs,
     critPeriodPermille: Math.trunc((critPeriods * 1000 + Math.trunc(runCount / 2)) / runCount),

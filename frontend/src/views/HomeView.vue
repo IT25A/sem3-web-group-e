@@ -4,6 +4,7 @@ import { getStudentStats } from '../api/students'
 import { formatApiError } from '../api/client'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
 import StatusBadge from '../components/StatusBadge.vue'
+import { formatDecimalDe } from '../utils/format'
 
 const latest = ref([])
 const total = ref(0)
@@ -59,18 +60,21 @@ onMounted(load)
     </div>
 
     <template v-else>
-      <section class="kpis" aria-label="Kennzahlen">
-        <div class="kpi card">
-          <span class="kpi-label">Schüler gesamt</span>
-          <strong class="kpi-value" data-test="total">{{ total }}</strong>
-        </div>
-        <div class="kpi card">
-          <span class="kpi-label">heute nicht anwesend</span>
-          <strong class="kpi-value" data-test="absent">{{ absentCount }}</strong>
-        </div>
-        <div class="kpi card">
-          <span class="kpi-label">Anwesenheitsquote</span>
-          <strong class="kpi-value">{{ attendanceRate }} %</strong>
+      <section aria-labelledby="home-kpi-heading">
+        <h2 id="home-kpi-heading" class="sr-only">Kennzahlen</h2>
+        <div class="kpis">
+          <div class="kpi card">
+            <span class="kpi-label">Schüler gesamt</span>
+            <strong class="kpi-value" data-test="total">{{ total }}</strong>
+          </div>
+          <div class="kpi card">
+            <span class="kpi-label">heute nicht anwesend</span>
+            <strong class="kpi-value" data-test="absent">{{ absentCount }}</strong>
+          </div>
+          <div class="kpi card">
+            <span class="kpi-label">Anwesenheitsquote</span>
+            <strong class="kpi-value">{{ formatDecimalDe(attendanceRate) }} %</strong>
+          </div>
         </div>
       </section>
 

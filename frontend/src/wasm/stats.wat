@@ -138,22 +138,25 @@
     (if (i32.le_s (local.get $sum) (i32.const 0))
       (then (local.set $gini (i32.const 0)))
       (else
-        ;; giniPermille = round(absDiffSum / (2 * count * sum) * 1000)
+        ;; giniPermille = floor(absDiffSum / (2 * count * sum) * 1000 + 0.5)
         (local.set $gini
           (i32.trunc_f64_s
-            (f64.nearest
-              (f64.mul
-                (f64.div
-                  (local.get $absDiffSum)
-                  (f64.mul
-                    (f64.const 2)
+            (f64.floor
+              (f64.add
+                (f64.mul
+                  (f64.div
+                    (local.get $absDiffSum)
                     (f64.mul
-                      (f64.convert_i32_s (local.get $count))
-                      (f64.convert_i32_s (local.get $sum))
+                      (f64.const 2)
+                      (f64.mul
+                        (f64.convert_i32_s (local.get $count))
+                        (f64.convert_i32_s (local.get $sum))
+                      )
                     )
                   )
+                  (f64.const 1000)
                 )
-                (f64.const 1000)
+                (f64.const 0.5)
               )
             )
           )
@@ -185,7 +188,7 @@
     (local $s i32)
     (local $absent i32)
     (local $maxObs i32)
-    (local $totalAbsent i32)
+    (local $totalAbsent f64)
     (local $critDays i32)
     (local $critPeriods i32)
     (local $periodHadCrit i32)
@@ -243,7 +246,7 @@
     )
 
     (local.set $maxObs (i32.const 0))
-    (local.set $totalAbsent (i32.const 0))
+    (local.set $totalAbsent (f64.const 0))
     (local.set $critDays (i32.const 0))
     (local.set $critPeriods (i32.const 0))
     (local.set $r (i32.const 0))
@@ -276,7 +279,9 @@
         (local.set $histAddr (i32.add (i32.const 2048) (i32.mul (local.get $absent) (i32.const 4))))
         (i32.store (local.get $histAddr) (i32.add (i32.load (local.get $histAddr)) (i32.const 1)))
 
-        (local.set $totalAbsent (i32.add (local.get $totalAbsent) (local.get $absent)))
+        (local.set $totalAbsent
+          (f64.add (local.get $totalAbsent) (f64.convert_i32_s (local.get $absent)))
+        )
         (if (i32.gt_s (local.get $absent) (local.get $maxObs))
           (then (local.set $maxObs (local.get $absent)))
         )
@@ -336,15 +341,19 @@
     )
 
     ;; Ausgabepuffer ab Offset 1056 befüllen
-    ;; expectedDailyAbsentCentis = round((totalAbsent * 100) / totalDays)
+    ;; expectedDailyAbsentCentis = floor((totalAbsent * 100) / totalDays + 0.5)
     (i32.store
       (i32.const 1056)
-      (i32.div_s
-        (i32.add
-          (i32.mul (local.get $totalAbsent) (i32.const 100))
-          (i32.div_s (local.get $totalDays) (i32.const 2))
+      (i32.trunc_f64_s
+        (f64.floor
+          (f64.add
+            (f64.div
+              (f64.mul (local.get $totalAbsent) (f64.const 100))
+              (f64.convert_i32_s (local.get $totalDays))
+            )
+            (f64.const 0.5)
+          )
         )
-        (local.get $totalDays)
       )
     )
     ;; criticalDayPermille = round((critDays * 1000) / totalDays)
