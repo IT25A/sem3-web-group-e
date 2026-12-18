@@ -48,6 +48,7 @@ npm run build:wasm # Optional: WebAssembly-Modul neu erzeugen & testen
 npm run dev        # Entwicklungsserver (Vite)
 npm run build      # Produktions-Build
 npm run lint       # Linter (Oxlint + ESLint)
+npm run format:check # Code-Formatierung prüfen (Prettier)
 ```
 
 **Mock-Modus & Demo-Zugang:**

@@ -5,6 +5,7 @@ import { register } from '../api/auth'
 import { formatApiError } from '../api/client'
 import { setSession } from '../stores/auth'
 import { showToast } from '../stores/toast'
+import { isValidEmail } from '../utils/format'
 
 const router = useRouter()
 
@@ -25,8 +26,7 @@ const error = ref('')
  */
 function validate() {
   if (form.name.trim().length < 2) return 'Name muss mindestens 2 Zeichen lang sein.'
-  const email = form.email.trim()
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!isValidEmail(form.email)) {
     return 'Bitte eine gültige E-Mail-Adresse angeben.'
   }
   if (form.subject.trim().length < 2) return 'Bitte ein Unterrichtsfach angeben.'
@@ -64,7 +64,9 @@ async function onSubmit() {
     <section class="card auth-card">
       <div>
         <h1>Registrierung</h1>
-        <p class="page-subtitle">Neues Lehrkraft-Konto für SchulKompass anlegen.</p>
+        <p class="page-subtitle">
+          Neues Lehrkraft-Konto für SchulKompass anlegen. Pflichtfelder sind mit * markiert.
+        </p>
       </div>
 
       <form class="auth-form" novalidate @submit.prevent="onSubmit">
@@ -72,7 +74,14 @@ async function onSubmit() {
 
         <div class="field">
           <label for="reg-name">Name *</label>
-          <input id="reg-name" v-model="form.name" type="text" autocomplete="name" required />
+          <input
+            id="reg-name"
+            v-model="form.name"
+            type="text"
+            minlength="2"
+            autocomplete="name"
+            required
+          />
         </div>
 
         <div class="field">
@@ -82,7 +91,7 @@ async function onSubmit() {
 
         <div class="field">
           <label for="reg-subject">Fach *</label>
-          <input id="reg-subject" v-model="form.subject" type="text" required />
+          <input id="reg-subject" v-model="form.subject" type="text" minlength="2" required />
         </div>
 
         <div class="field">
@@ -91,6 +100,7 @@ async function onSubmit() {
             id="reg-password"
             v-model="form.password"
             type="password"
+            minlength="6"
             autocomplete="new-password"
             required
           />
@@ -102,6 +112,7 @@ async function onSubmit() {
             id="reg-password-confirm"
             v-model="form.passwordConfirm"
             type="password"
+            minlength="6"
             autocomplete="new-password"
             required
           />

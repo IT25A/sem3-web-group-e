@@ -79,7 +79,7 @@ describe('App', () => {
     expect(router.currentRoute.value.path).toBe('/login')
   })
 
-  it('schaltet das Farbschema über den Header-Button um und öffnet das mobile Menü', async () => {
+  it('schaltet das Farbschema über den Header-Button um und steuert das mobile Menü', async () => {
     const { router } = mountApp()
     await router.push('/')
     await router.isReady()
@@ -92,5 +92,14 @@ describe('App', () => {
     expect(menuToggle.attributes('aria-expanded')).toBe('false')
     await menuToggle.trigger('click')
     expect(menuToggle.attributes('aria-expanded')).toBe('true')
+
+    await wrapper.find('.app-header').trigger('keydown.escape')
+    expect(menuToggle.attributes('aria-expanded')).toBe('false')
+
+    await menuToggle.trigger('click')
+    expect(menuToggle.attributes('aria-expanded')).toBe('true')
+    await router.push('/students')
+    await flushPromises()
+    expect(menuToggle.attributes('aria-expanded')).toBe('false')
   })
 })

@@ -11,11 +11,13 @@ import {
 } from '../api/students'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
 import { showToast } from '../stores/toast'
+import { getLocalTodayIso, isValidEmail } from '../utils/format'
 
 const route = useRoute()
 const router = useRouter()
 
 const isEdit = computed(() => Boolean(route.params.id))
+const today = computed(() => getLocalTodayIso())
 
 const form = reactive({
   name: '',
@@ -27,8 +29,11 @@ const form = reactive({
 
 const loading = ref(false)
 const saving = ref(false)
+const loadFailed = ref(false)
 const error = ref('')
 const validationError = ref('')
+
+let requestSeq = 0
 
 /**
  * Prüft die Formulareingaben und gibt bei Fehlern eine Meldung zurück.
@@ -38,10 +43,9 @@ function validate() {
   if (form.name.trim().length < 2) return 'Name muss mindestens 2 Zeichen lang sein.'
   if (!form.class) return 'Bitte eine Klasse auswählen.'
   if (!form.birthdate) return 'Bitte ein Geburtsdatum angeben.'
-  const today = new Date().toISOString().slice(0, 10)
-  if (form.birthdate > today) return 'Geburtsdatum darf nicht in der Zukunft liegen.'
+  if (form.birthdate > getLocalTodayIso()) return 'Geburtsdatum darf nicht in der Zukunft liegen.'
   const email = form.email.trim()
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (email && !isValidEmail(email)) {
     return 'Bitte eine gültige E-Mail-Adresse angeben.'
   }
   if (!form.status) return 'Bitte die Anwesenheit auswählen.'
@@ -55,26 +59,36 @@ function resetForm() {
   form.birthdate = ''
   form.email = ''
   form.status = STUDENT_STATUSES[0]
+  loadFailed.value = false
   error.value = ''
   validationError.value = ''
 }
 
 /** Lädt im Bearbeiten-Modus die vorhandenen Schülerdaten. */
 async function loadStudent() {
+  const seq = ++requestSeq
   resetForm()
-  if (!isEdit.value) return
+  if (!isEdit.value) {
+    loading.value = false
+    return
+  }
   loading.value = true
   try {
     const student = await getStudent(route.params.id)
+    if (seq !== requestSeq) return
     form.name = student.name
     form.class = student.class
     form.birthdate = student.birthdate
     form.email = student.email ?? ''
     form.status = student.status
   } catch (err) {
+    if (seq !== requestSeq) return
+    loadFailed.value = true
     error.value = formatApiError(err, 'Schüler konnte nicht geladen werden.')
   } finally {
-    loading.value = false
+    if (seq === requestSeq) {
+      loading.value = false
+    }
   }
 }
 
@@ -124,7 +138,8 @@ onMounted(loadStudent)
 
     <LoadingSpinner v-if="loading" label="Lade Schülerdaten …" />
 
-    <section v-else-if="error && isEdit && !form.name" class="card">
+    <section v-else-if="loadFailed" class="card">
+      <h2>Schüler nicht geladen</h2>
       <p class="alert alert-error" role="alert">{{ error }}</p>
       <div class="actions">
         <RouterLink to="/students" class="btn">Zurück zur Liste</RouterLink>
@@ -137,7 +152,7 @@ onMounted(loadStudent)
 
       <div class="field">
         <label for="student-name">Name *</label>
-        <input id="student-name" v-model="form.name" type="text" required />
+        <input id="student-name" v-model="form.name" type="text" minlength="2" required />
       </div>
 
       <div class="field-row">
@@ -158,7 +173,7 @@ onMounted(loadStudent)
 
       <div class="field">
         <label for="student-birthdate">Geburtsdatum *</label>
-        <input id="student-birthdate" v-model="form.birthdate" type="date" required />
+        <input id="student-birthdate" v-model="form.birthdate" type="date" :max="today" required />
       </div>
 
       <div class="field">

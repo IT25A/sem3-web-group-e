@@ -36,7 +36,8 @@
 │       ├── storage/           # Client-Storage-CRUD (notes.js über localStorage)
 │       ├── stores/            # Reaktive States für Auth, Theme & Toasts
 │       ├── test/              # Vitest-Setup (WASM-Preload & jsdom-Helfer)
-│       ├── views/             # Alle 13 Seiten-Views
+│       ├── utils/             # Zentrale Formatierungs- und Validierungs-Helfer (format.js)
+│       ├── views/             # 12 View-Komponenten (für 12 Unterseiten + 404; Create/Edit geteilt)
 │       └── wasm/              # WebAssembly-Modul (stats.wat, stats.wasm) & JS-Wrapper (statsWasm.js)
 ├── backend/                   # HTTP Web-API & Datenbankzugriff (_TODO_)
 ├── docs/                      # Architektur, Code-Style, Anforderungen, wissenschaftlicher Text
@@ -59,8 +60,9 @@
 ## 4. Querschnittskonzepte (Prüfungskriterien)
 
 ### 4.1 Authentifizierung & Registrierung
-- **Registrierung:** `_TODO_` (Passwort-Hashing, Validierung, Statuscodes `201` / `409` / `400`).
-- **Authentifizierung:** `_TODO_` (Basic-Auth / Bearer-Token / OAuth2-OIDC; geschützte Endpoints liefern `401` bzw. `403`).
+- **Frontend:** Bearer-Token-Transport über `Authorization: Bearer <token>` in `api/client.js`, Session-Persistenz in `localStorage` (`schulkompass.auth`), Routenschutz über `authGuard` (`requiresAuth`).
+- **Registrierung (Backend):** `_TODO_` (Passwort-Hashing, Validierung, Statuscodes `201` / `409` / `400`).
+- **Authentifizierung (Backend):** `_TODO_` (Basic-Auth / Bearer-Token / OAuth2-OIDC; geschützte Endpoints liefern `401` bzw. `403`).
 
 ### 4.2 REST-Reifegrad (Richardson Maturity Model) & Fehlerformat
 - **Ziel-Level:** Mindestens Level 2 (Ressourcen-URIs, korrekte HTTP-Methoden `GET`/`POST`/`PUT`/`PATCH`/`DELETE`, semantische Statuscodes); optional Level 3 (HATEOAS-`_links` im Response).
@@ -76,8 +78,8 @@
   ```
 
 ### 4.3 Pagination & komplexer Filter (min. 3 Eigenschaften)
-- **Pagination:** Query-Parameter `?page=1&limit=20` mit Metadaten (`items`, `total`, `page`, `limit`, `totalPages`).
-- **Filter:** Mindestens 3 kombinierbare Filter-Eigenschaften auf einem Datensatz (z. B. `?category=...&status=...&search=...`).
+- **Pagination:** Query-Parameter `?page=1&limit=5` (Standard im Client-Mock `limit=10`) mit Metadaten (`items`, `total`, `page`, `limit`, `totalPages`).
+- **Filter:** 3 kombinierbare Filter-Eigenschaften auf `/api/students` (`?name=...&class=...&status=...`).
 
 ### 4.4 Client-seitige Persistenz (CRUD)
 - **Technologie:** `localStorage` (Browser-Storage).
@@ -87,14 +89,14 @@
 - **Modul:** Eigenes WebAssembly-MVP-Modul (`stats.wat` → `stats.wasm`, kompiliert & validiert über `frontend/scripts/build-wasm.mjs`) ohne externe Build-Abhängigkeiten.
 - **Ausgelagerte Berechnungen:**
   - `computeAttendancePermille`: Gerundete Anwesenheitsquote in Promille.
-  - `computeClassStats`: Mittelwert, Standardabweichung (`f64.sqrt`), Minimum, Maximum und Gini-Ungleichverteilung über das lineare WASM-Memory.
-  - `simulateAttendanceRisk`: Deterministische Monte-Carlo-Simulation (`xorshift32`-PRNG) über bis zu 600.000 simulierte Schülertage (z. B. 2.500 Läufe × 20 Tage) inklusive Histogramm-Auswertung für das 95-%-Perzentil (`p95`) und Risiko kritischer Tage (< 80 % Anwesenheit).
-- **Fallback:** Bei deaktiviertem oder nicht ladbarem WebAssembly greift `statsWasm.js` automatisch auf eine funktionsgleiche JavaScript-Implementierung zurück.
+  - `computeClassStats`: Mittelwert, Standardabweichung (`f64.sqrt`), Minimum, Maximum und Gini-Ungleichverteilung (kaufmännisch gerundet über `f64.floor(x + 0.5)`) über das lineare WASM-Memory.
+  - `simulateAttendanceRisk`: Deterministische Monte-Carlo-Simulation (`xorshift32`-PRNG) über bis zu 600.000 simulierte Schülertage (z. B. 2.500 Läufe × 20 Tage) mit `f64`-Akkumulation gegen 32-Bit-Overflow sowie Histogramm-Auswertung für das 95-%-Perzentil (`p95`) und Risiko kritischer Tage (< 80 % Anwesenheit).
+- **Fallback:** Bei deaktiviertem oder nicht ladbarem WebAssembly greift `statsWasm.js` automatisch auf eine funktionsgleiche JavaScript-Implementierung mit exakter Ergebnisparität zurück.
 
 ### 4.6 Designsystem, Animationen & Barrierefreiheit
-- **Designsystem:** Semantische CSS-Custom-Properties für Light- und Dark-Mode in `base.css` und `main.css` inkl. `color-scheme`-Unterstützung für native Formularelemente.
+- **Designsystem:** Zentrale, W3C-standardkonforme CSS-Custom-Properties für Light- und Dark-Mode in `base.css` inkl. `color-scheme`-Unterstützung für native Formularelemente.
 - **Animationen:** Vue `<Transition>`/`<TransitionGroup>` für Seitenwechsel, Listen und Toasts sowie CSS-Keyframes (`fadeSlideUp`, `growBar`, `spin`) mit `@media (prefers-reduced-motion: reduce)`.
-- **Barrierefreiheit:** WCAG-AA-Kontrastvariablen, Skip-Link (`#main-content`), sichtbarer Fokus (`:focus-visible`), `aria-live`-Statusmeldungen, `<th scope="col">` und responsives Layout inkl. mobilem Navigationsmenü.
+- **Barrierefreiheit:** WCAG-2.1-AA-Kontrastvariablen (Text ≥ 4,5:1, Rahmen & Fokus ≥ 3,0:1), Skip-Link (`#main-content`), sichtbarer Fokus (`:focus-visible`), `aria-live`-Statusmeldungen, `<th scope="col">`, Escape-Steuerung und responsives Layout inkl. mobilem Navigationsmenü.
 
 ---
 

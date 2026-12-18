@@ -51,17 +51,21 @@ const OP = {
   I32_SHL: 0x74,
   I32_SHR_U: 0x76,
   F64_ABS: 0x99,
+  F64_FLOOR: 0x9c,
   F64_SQRT: 0x9f,
   F64_ADD: 0xa0,
   F64_SUB: 0xa1,
   F64_MUL: 0xa2,
   F64_DIV: 0xa3,
-  F64_NEAREST: 0x9e,
   I32_TRUNC_F64_S: 0xaa,
   F64_CONVERT_I32_S: 0xb7,
 }
 
-/** Kodiert eine vorzeichenlose Ganzzahl im LEB128-Format. */
+/**
+ * Kodiert eine vorzeichenlose Ganzzahl im LEB128-Format.
+ * @param {number} value Nichtnegative Ganzzahl
+ * @returns {number[]} LEB128-Bytes
+ */
 function uleb(value) {
   const bytes = []
   let v = value >>> 0
@@ -74,7 +78,11 @@ function uleb(value) {
   return bytes
 }
 
-/** Kodiert eine vorzeichenbehaftete 32-Bit-Ganzzahl im SLEB128-Format. */
+/**
+ * Kodiert eine vorzeichenbehaftete 32-Bit-Ganzzahl im SLEB128-Format.
+ * @param {number} value Vorzeichenbehaftete Ganzzahl
+ * @returns {number[]} SLEB128-Bytes
+ */
 function sleb(value) {
   const bytes = []
   let v = value | 0
@@ -93,25 +101,44 @@ function sleb(value) {
   return bytes
 }
 
-/** Kodiert einen 64-Bit-IEEE-754-Float (Little-Endian). */
+/**
+ * Kodiert einen 64-Bit-IEEE-754-Float (Little-Endian).
+ * @param {number} value Gleitkommazahl
+ * @returns {number[]} 8 Bytes im IEEE-754-Format
+ */
 function f64Bytes(value) {
   const buf = new ArrayBuffer(8)
   new DataView(buf).setFloat64(0, value, true)
   return [...new Uint8Array(buf)]
 }
 
-/** Kodiert einen UTF-8-String mit Längenpräfix. */
+/**
+ * Kodiert einen UTF-8-String mit Längenpräfix.
+ * @param {string} text Zu kodierender Exportname
+ * @returns {number[]} Längenpräfix + UTF-8-Bytes
+ */
 function str(text) {
   const encoded = [...Buffer.from(text, 'utf8')]
   return [...uleb(encoded.length), ...encoded]
 }
 
-/** Erzeugt eine WASM-Sektion mit Section-ID und Byte-Länge. */
+/**
+ * Erzeugt eine WASM-Sektion mit Section-ID und Byte-Länge.
+ * @param {number} id Section-ID
+ * @param {number[]} payload Sektionsinhalt
+ * @returns {number[]} Vollständige Sektion
+ */
 function section(id, payload) {
   return [id, ...uleb(payload.length), ...payload]
 }
 
-/** Erstellt einen Speicherzugriffs-Befehl (align=2^log2, offset). */
+/**
+ * Erstellt einen Speicherzugriffs-Befehl (align=2^log2, offset).
+ * @param {number} opcode Lade-/Speicher-Opcode
+ * @param {number} alignLog2 Ausrichtung als Zweierpotenz
+ * @param {number} [offset=0] Statischer Byte-Offset
+ * @returns {number[]} Bytefolge
+ */
 function memOp(opcode, alignLog2, offset = 0) {
   return [opcode, ...uleb(alignLog2), ...uleb(offset)]
 }
@@ -382,7 +409,7 @@ function buildComputeClassStats() {
     OP.F64_SQRT,
     ...localSet(L.stdDev),
 
-    // if (sum <= 0) gini = 0 else gini = trunc(nearest((absDiffSum / (2 * count * sum)) * 1000))
+    // if (sum <= 0) gini = 0 else gini = trunc(floor((absDiffSum / (2 * count * sum)) * 1000 + 0.5))
     ...localGet(L.sum),
     ...i32Const(0),
     OP.I32_LE_S,
@@ -402,7 +429,9 @@ function buildComputeClassStats() {
     OP.F64_DIV,
     ...f64Const(1000),
     OP.F64_MUL,
-    OP.F64_NEAREST,
+    ...f64Const(0.5),
+    OP.F64_ADD,
+    OP.F64_FLOOR,
     OP.I32_TRUNC_F64_S,
     ...localSet(L.gini),
     OP.END,
@@ -438,7 +467,7 @@ function buildComputeClassStats() {
 
 /**
  * Funktion 2: simulateAttendanceRisk(totalStudents, absencePermille, schoolDays, runs, seed) -> i32
- * Params 0..4, Locals 5..21 (17 x i32)
+ * Params 0..4, Locals 5..19 (15 x i32) + Local 20 (1 x f64)
  */
 function buildSimulateAttendanceRisk() {
   const L = {
@@ -453,16 +482,16 @@ function buildSimulateAttendanceRisk() {
     s: 8,
     absent: 9,
     maxObs: 10,
-    totalAbsent: 11,
-    critDays: 12,
-    critPeriods: 13,
-    periodHadCrit: 14,
-    totalDays: 15,
-    histAddr: 16,
-    cum: 17,
-    threshold: 18,
-    p95: 19,
-    i: 20,
+    critDays: 11,
+    critPeriods: 12,
+    periodHadCrit: 13,
+    totalDays: 14,
+    histAddr: 15,
+    cum: 16,
+    threshold: 17,
+    p95: 18,
+    i: 19,
+    totalAbsent: 20,
   }
 
   const clampMin = (localIdx, minVal) => [
@@ -555,7 +584,7 @@ function buildSimulateAttendanceRisk() {
 
     ...i32Const(0),
     ...localSet(L.maxObs),
-    ...i32Const(0),
+    ...f64Const(0),
     ...localSet(L.totalAbsent),
     ...i32Const(0),
     ...localSet(L.critDays),
@@ -644,10 +673,11 @@ function buildSimulateAttendanceRisk() {
     OP.I32_ADD,
     ...memOp(OP.I32_STORE, 2),
 
-    // totalAbsent += absent
+    // totalAbsent += f64(absent)
     ...localGet(L.totalAbsent),
     ...localGet(L.absent),
-    OP.I32_ADD,
+    OP.F64_CONVERT_I32_S,
+    OP.F64_ADD,
     ...localSet(L.totalAbsent),
 
     // if (absent > maxObs) maxObs = absent
@@ -773,17 +803,18 @@ function buildSimulateAttendanceRisk() {
     OP.END,
 
     // Store outputs: 1056..1068
-    // 1056: expectedDailyAbsentCentis = (totalAbsent * 100 + totalDays / 2) / totalDays
+    // 1056: expectedDailyAbsentCentis = trunc(floor((totalAbsent * 100) / totalDays + 0.5))
     ...i32Const(1056),
     ...localGet(L.totalAbsent),
-    ...i32Const(100),
-    OP.I32_MUL,
+    ...f64Const(100),
+    OP.F64_MUL,
     ...localGet(L.totalDays),
-    ...i32Const(2),
-    OP.I32_DIV_S,
-    OP.I32_ADD,
-    ...localGet(L.totalDays),
-    OP.I32_DIV_S,
+    OP.F64_CONVERT_I32_S,
+    OP.F64_DIV,
+    ...f64Const(0.5),
+    OP.F64_ADD,
+    OP.F64_FLOOR,
+    OP.I32_TRUNC_F64_S,
     ...memOp(OP.I32_STORE, 2),
 
     // 1060: criticalDayPermille = (critDays * 1000 + totalDays / 2) / totalDays
@@ -820,7 +851,13 @@ function buildSimulateAttendanceRisk() {
     ...localGet(L.p95),
   ]
 
-  return encodeBody([[16, TYPE_I32]], code)
+  return encodeBody(
+    [
+      [15, TYPE_I32],
+      [1, TYPE_F64],
+    ],
+    code,
+  )
 }
 
 /** Baut das komplette WASM-Modul als Uint8Array zusammen. */
@@ -935,13 +972,34 @@ async function verifyModule(bytes) {
   const critPeriodPermille = dv.getInt32(1068, true)
 
   assert.ok(p95 >= 7 && p95 <= 15, `Unerwartetes p95: ${p95}`)
-  assert.ok(expectedCentis >= 600 && expectedCentis <= 800, `Unerwarteter Mittelwert: ${expectedCentis}`)
+  assert.ok(
+    expectedCentis >= 600 && expectedCentis <= 800,
+    `Unerwarteter Mittelwert: ${expectedCentis}`,
+  )
   assert.ok(maxObs >= p95, 'maxObs muss >= p95 sein')
   assert.ok(critDayPermille > 0 && critDayPermille <= 1000)
   assert.ok(critPeriodPermille >= critDayPermille)
+
+  // Regressionstest: exakte .5-Gini-Rundung (332.5 -> 333, konform zu JS Math.round)
+  const halfTieClasses = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 9]
+  halfTieClasses.forEach((n, idx) => {
+    view[idx] = n
+  })
+  computeClassStats(halfTieClasses.length)
+  assert.equal(dv.getInt32(1048, true), 333)
+
+  // Regressionstest: kein i32-Overflow bei großer Schülerzahl und vielen Simulationstagen
+  simulateAttendanceRisk(500, 500, 40, 2500, 202612)
+  const largeExpectedCentis = dv.getInt32(1056, true)
+  assert.ok(
+    largeExpectedCentis >= 24000 && largeExpectedCentis <= 26000,
+    `Overflow-Schutz fehlgeschlagen: ${largeExpectedCentis}`,
+  )
 }
 
 const bytes = buildModuleBytes()
 await verifyModule(bytes)
 writeFileSync(OUTPUT_PATH, bytes)
-console.log(`stats.wasm erfolgreich erzeugt und validiert (${bytes.length} Bytes) -> ${OUTPUT_PATH}`)
+console.log(
+  `stats.wasm erfolgreich erzeugt und validiert (${bytes.length} Bytes) -> ${OUTPUT_PATH}`,
+)

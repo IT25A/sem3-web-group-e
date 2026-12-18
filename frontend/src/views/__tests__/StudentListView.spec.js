@@ -25,15 +25,15 @@ describe('StudentListView', () => {
     expect(wrapper.text()).toContain('Emilia Richter')
     expect(wrapper.text()).not.toContain('Lukas Bergmann')
 
-    await wrapper.find('input').setValue('')
-    await wrapper.find('select[aria-label="Klasse"]').setValue('10a')
+    await wrapper.find('#filter-name').setValue('')
+    await wrapper.find('#filter-class').setValue('10a')
     await flushPromises()
     expect(wrapper.text()).toContain('Emilia Richter')
     expect(wrapper.text()).toContain('Anna Müller')
     expect(wrapper.text()).not.toContain('Lukas Bergmann')
 
-    await wrapper.find('select[aria-label="Klasse"]').setValue('')
-    await wrapper.find('select[aria-label="Anwesenheit"]').setValue('unentschuldigt')
+    await wrapper.find('#filter-class').setValue('')
+    await wrapper.find('#filter-status').setValue('unentschuldigt')
     await flushPromises()
     expect(wrapper.text()).toContain('Sophie Becker')
     expect(wrapper.text()).not.toContain('Emilia Richter')
@@ -89,10 +89,59 @@ describe('StudentListView', () => {
     expect(deleteSpy).not.toHaveBeenCalled()
   })
 
-  it('zeigt Fehlerzustand wenn die Schülerliste nicht geladen werden kann', async () => {
-    vi.spyOn(studentsApi, 'listStudents').mockRejectedValueOnce(new Error('API down'))
+  it('shows error and retries loading, and handles delete error and last-item pagination', async () => {
+    const listSpy = vi
+      .spyOn(studentsApi, 'listStudents')
+      .mockRejectedValueOnce(new Error('API down'))
     const wrapper = mountView()
     await flushPromises()
     expect(wrapper.text()).toContain('API down')
+
+    listSpy.mockRestore()
+    await wrapper.find('.error-row button').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Lukas Bergmann')
+
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    vi.spyOn(studentsApi, 'deleteStudent').mockRejectedValueOnce(new Error('Delete blocked'))
+    await wrapper.find('tbody button').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Delete blocked')
+  })
+
+  it('wechselt auf die vorherige Seite, wenn das letzte Element einer Seite gelöscht wird', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    vi.spyOn(studentsApi, 'deleteStudent').mockResolvedValue(null)
+    const origList = studentsApi.listStudents
+    vi.spyOn(studentsApi, 'listStudents').mockImplementation(async (params) => {
+      if (params?.page === 4) {
+        return {
+          items: [{ id: 16, name: 'Einzelner Schüler', class: '8c', status: 'anwesend' }],
+          page: 4,
+          limit: 5,
+          total: 16,
+          totalPages: 4,
+        }
+      }
+      return origList(params)
+    })
+
+    const wrapper = mountView()
+    await flushPromises()
+
+    const nextBtn = wrapper.findAll('.pager button')[1]
+    await nextBtn.trigger('click')
+    await flushPromises()
+    await nextBtn.trigger('click')
+    await flushPromises()
+    await nextBtn.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Seite 4 / 4')
+    expect(wrapper.text()).toContain('Einzelner Schüler')
+
+    await wrapper.find('tbody button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Seite 3 /')
   })
 })

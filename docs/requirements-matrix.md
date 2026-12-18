@@ -15,9 +15,9 @@
 
 | # | Methode & Pfad | Beschreibung | Prüfungskriterium (CRUD / Auth / Reg / Filter+Page) | Statuscodes | Genutzt auf Frontend-Seite(n) | Verantwortlich | Status |
 |---|---|---|---|---|---|---|---|
-| 1 | `POST /api/auth/register` | Lehrkraft registrieren. Body: `name, email, subject, password`. Antwort: `{token, user}` | Registrierung | `201, 400, 409` | `/register` (#3) | Person A / B | 🟨 |
-| 2 | `POST /api/auth/login` | Anmeldung. Body: `email, password`. Antwort: `{token, user}` | Auth | `200, 401` | `/login` (#2) | Person A / B | 🟨 |
-| 3 | `GET /api/students` | Schülerliste. Query: `page, limit, class, name, status`. Antwort: `{items, page, limit, total}` | Read (List), Pagination, Filter (3 Felder: Klasse, Name, Anwesenheit) | `200, 400` | `/students` (#4), `/about` (API-Status, #11) | Person A / B | 🟨 |
+| 1 | `POST /api/auth/register` | Lehrkraft registrieren. Body: `name, email, subject, password`. Antwort: `{token, user: {name, email, subject, role}}` | Registrierung | `201, 400, 409` | `/register` (#3) | Person A / B | 🟨 |
+| 2 | `POST /api/auth/login` | Anmeldung. Body: `email, password`. Antwort: `{token, user: {name, email, subject, role}}` | Auth | `200, 401` | `/login` (#2) | Person A / B | 🟨 |
+| 3 | `GET /api/students` | Schülerliste. Query: `page, limit, class, name, status`. Antwort: `{items, page, limit, total, totalPages?}` | Read (List), Pagination, Filter (3 Felder: Klasse, Name, Anwesenheit) | `200, 400` | `/students` (#4), `/about` (API-Status, #11) | Person A / B | 🟨 |
 | 4 | `GET /api/students/:id` | Einzelner Schüler inkl. `entries` (Schüler-Einträge) | Read (Detail) | `200, 404` | `/students/:id` (#6), `/students/:id/edit` (#7) | Person A / B | 🟨 |
 | 5 | `POST /api/students` | Schüler anlegen. Body: `name, class, birthdate, email, status` | Create, Auth | `201, 400, 401` | `/students/new` (#5) | Person A / B | 🟨 |
 | 6 | `PUT /api/students/:id` | Schüler ändern. Body wie #5 | Update, Auth | `200, 400, 401, 404` | `/students/:id/edit` (#7) | Person A / B | 🟨 |
@@ -58,8 +58,8 @@
 ---
 
 ## 3. Abnahme-Check (vor letztem Commit auf `main`)
-- [ ] **100 % Endpoint-Abdeckung:** Jeder der 9 Endpoints oben hat mindestens eine echte Frontend-Seite eingetragen und funktioniert end-to-end.
-- [ ] **9+ API-Interaktionen:** Mindestens 9 verschiedene API-Interaktionen im Frontend umgesetzt.
+- [ ] **100 % Endpoint-Abdeckung:** Jeder der 9 Endpoints oben hat mindestens eine echte Frontend-Seite eingetragen und funktioniert end-to-end (Frontend ✅, Backend-E2E ⬜).
+- [ ] **9+ API-Interaktionen:** Mindestens 9 verschiedene API-Interaktionen im Frontend umgesetzt (Frontend ✅, Backend-E2E ⬜).
 - [x] **12 Unterseiten:** Alle 12 Routen der SPA sind erreichbar, verlinkt und fehlerfrei (inkl. sinnvollem 404-Fallback).
 - [ ] **Filter & Pagination:** Ein Datensatz unterstützt Pagination + Filterung nach mindestens **3 Eigenschaften** über API & UI (Frontend ✅, Backend ⬜).
 - [x] **Formular & Storage:** Mindestens 1 Formular mit **> 3 Feldern** + Submit-Logik und vollständiges **CRUD** auf LocalStorage/SessionStorage/IndexedDB verifiziert.

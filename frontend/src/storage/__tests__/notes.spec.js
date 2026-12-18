@@ -29,9 +29,20 @@ describe('notes storage', () => {
     expect(listNotes()).toEqual([])
   })
 
-  it('liefert leeres Array bei ungültigem JSON im LocalStorage', () => {
+  it('liefert leeres Array bei ungültigem JSON und filtert defekte Einträge im LocalStorage', () => {
     localStorage.setItem('schulkompass.notes', '{kaputt')
     expect(listNotes()).toEqual([])
+
+    localStorage.setItem(
+      'schulkompass.notes',
+      JSON.stringify([
+        null,
+        { id: 123, title: 'Falscher Typ' },
+        { id: 'ok-1', title: 'Gültig', category: 'Unterricht', content: 'Inhalt' },
+      ]),
+    )
+    expect(listNotes()).toHaveLength(1)
+    expect(listNotes()[0].id).toBe('ok-1')
   })
 
   it('wirft Fehler beim Aktualisieren einer unbekannten ID', () => {

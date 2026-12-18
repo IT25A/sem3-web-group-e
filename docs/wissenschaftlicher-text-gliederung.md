@@ -56,10 +56,13 @@
 - **Hilfestellungen (Frontend / Backend):**
   - *Frontend:* Vue DevTools, Vitest mit `@vue/test-utils` und `@vitest/coverage-v8`, Oxlint + ESLint + Prettier sowie direkte Integration von WebAssembly (`stats.wasm`) ohne externe Toolchain.
 - **Konkrete Hindernisse & gelöste Bugs (Frontend / Backend):**
-  - *Frontend:* Kontrastprobleme bei Links und Fehlertexten im Dark-Mode (behoben über WCAG-AA-Tokens), veraltetes `clip: rect(...)` in `.sr-only` (ersetzt durch `clip-path: inset(50%)`), Race-Conditions beim schnellen Filtern in `StudentListView` (gelöst über Request-Sequenznummern) sowie fehlerhafte Statuscode-Übersetzung bei 401-Meldungen im `formatApiError`-Helper.
+  - *Frontend:* Kontrastprobleme bei Links, Fehlertexten und Eingabefeld-Rahmen im Light-/Dark-Mode (behoben über WCAG-2.1-AA-Tokens inkl. ≥ 3:1 Non-Text-Contrast), veraltetes `clip: rect(...)` in `.sr-only` (ersetzt durch `clip-path: inset(50%)`), Race-Conditions beim schnellen Filtern und Wechseln zwischen Edit-/Create-Routen (`requestSeq`), `i32`-Overflow- und `.5`-Rundungsabweichungen zwischen WebAssembly und JS-Fallback (behoben über `f64`-Akkumulation und `f64.floor(x + 0.5)`) sowie fehlerhafte Statuscode-Übersetzung bei 401-/Netzwerk-Fehlern im `formatApiError`-Helper.
 - **Abweichende Architekturentscheidungen vs. Alternative:**
 - **Gesammelte Quellen (URL + Zugriffsdatum):**
-  - Vue.js Dokumentation: https://vuejs.org/
-  - Vue Router Dokumentation: https://router.vuejs.org/
-  - Vite Dokumentation: https://vite.dev/
-  - MDN WebAssembly: https://developer.mozilla.org/en-US/docs/Web/API/WebAssembly
+  - Vue.js Dokumentation: https://vuejs.org/ (Zugriff: 18.12.2026)
+  - Vue Router Dokumentation: https://router.vuejs.org/ (Zugriff: 18.12.2026)
+  - Vite Dokumentation: https://vite.dev/ (Zugriff: 18.12.2026)
+  - Vitest Dokumentation: https://vitest.dev/ (Zugriff: 18.12.2026)
+  - MDN WebAssembly: https://developer.mozilla.org/en-US/docs/Web/API/WebAssembly (Zugriff: 18.12.2026)
+  - W3C WCAG 2.1 Richtlinien: https://www.w3.org/TR/WCAG21/ (Zugriff: 18.12.2026)
+  - W3C HTML Living Standard / Nu Html Checker: https://validator.w3.org/nu/ (Zugriff: 18.12.2026)

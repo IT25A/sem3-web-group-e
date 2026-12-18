@@ -6,50 +6,59 @@ import { addStudentEntry, deleteStudent, ENTRY_TYPES, getStudent } from '../api/
 import LoadingSpinner from '../components/LoadingSpinner.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { showToast } from '../stores/toast'
+import { formatDateDe, getInitials, getLocalTodayIso } from '../utils/format'
 
 const route = useRoute()
 const router = useRouter()
 
 const student = ref(null)
 const loading = ref(false)
+const deleting = ref(false)
 const error = ref('')
 const deleteError = ref('')
 
 const entryForm = reactive({
   type: ENTRY_TYPES[0],
-  date: new Date().toISOString().slice(0, 10),
+  date: getLocalTodayIso(),
   note: '',
 })
 const savingEntry = ref(false)
 const entryError = ref('')
 
-const initials = computed(() => {
-  if (!student.value?.name) return 'S'
-  return student.value.name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('')
-})
+let requestSeq = 0
+
+const initials = computed(() => getInitials(student.value?.name, 'S'))
 
 /** Lädt den Schüler anhand der Route-ID inkl. Einträgen. */
 async function load() {
+  const seq = ++requestSeq
   loading.value = true
   error.value = ''
   deleteError.value = ''
+  entryError.value = ''
+  entryForm.note = ''
+  entryForm.date = getLocalTodayIso()
   student.value = null
   try {
-    student.value = await getStudent(route.params.id)
+    const loaded = await getStudent(route.params.id)
+    if (seq !== requestSeq) return
+    student.value = loaded
   } catch (err) {
+    if (seq !== requestSeq) return
     error.value = formatApiError(err, 'Schüler konnte nicht geladen werden.')
   } finally {
-    loading.value = false
+    if (seq === requestSeq) {
+      loading.value = false
+    }
   }
 }
 
 /** Löscht den aktuellen Schüler nach Rückfrage und kehrt zur Liste zurück. */
 async function onDelete() {
-  if (!student.value || !confirm(`${student.value.name} wirklich löschen?`)) return
+  if (!student.value || deleting.value || !confirm(`${student.value.name} wirklich löschen?`)) {
+    return
+  }
+  deleting.value = true
   deleteError.value = ''
   try {
     const deletedName = student.value.name
@@ -58,6 +67,8 @@ async function onDelete() {
     await router.push('/students')
   } catch (err) {
     deleteError.value = formatApiError(err, 'Schüler konnte nicht gelöscht werden.')
+  } finally {
+    deleting.value = false
   }
 }
 
@@ -124,7 +135,7 @@ onMounted(load)
           <dt>Klasse</dt>
           <dd>{{ student.class }}</dd>
           <dt>Geburtsdatum</dt>
-          <dd>{{ student.birthdate }}</dd>
+          <dd>{{ formatDateDe(student.birthdate) }}</dd>
           <dt>E-Mail</dt>
           <dd>{{ student.email || '–' }}</dd>
           <dt>Anwesenheit (heute)</dt>
@@ -137,7 +148,9 @@ onMounted(load)
           <RouterLink :to="`/students/${student.id}/edit`" class="btn btn-primary">
             Bearbeiten
           </RouterLink>
-          <button type="button" class="btn btn-danger" @click="onDelete">Löschen</button>
+          <button type="button" class="btn btn-danger" :disabled="deleting" @click="onDelete">
+            Löschen
+          </button>
           <RouterLink to="/students" class="btn">Zurück zur Liste</RouterLink>
         </div>
       </section>
@@ -150,7 +163,7 @@ onMounted(load)
           <li v-for="entry in student.entries" :key="entry.id" class="entry-item">
             <div class="entry-top">
               <span class="pill">{{ entry.type }}</span>
-              <time :datetime="entry.date" class="entry-date">{{ entry.date }}</time>
+              <time :datetime="entry.date" class="entry-date">{{ formatDateDe(entry.date) }}</time>
             </div>
             <p>{{ entry.note }}</p>
           </li>
@@ -161,20 +174,20 @@ onMounted(load)
           <p v-if="entryError" class="alert alert-error" role="alert">{{ entryError }}</p>
 
           <div class="field">
-            <label for="entry-type">Typ</label>
+            <label for="entry-type">Typ *</label>
             <select id="entry-type" v-model="entryForm.type">
               <option v-for="t in ENTRY_TYPES" :key="t" :value="t">{{ t }}</option>
             </select>
           </div>
 
           <div class="field">
-            <label for="entry-date">Datum</label>
+            <label for="entry-date">Datum *</label>
             <input id="entry-date" v-model="entryForm.date" type="date" required />
           </div>
 
           <div class="field">
-            <label for="entry-note">Eintrag</label>
-            <input id="entry-note" v-model="entryForm.note" type="text" required />
+            <label for="entry-note">Eintrag *</label>
+            <input id="entry-note" v-model="entryForm.note" type="text" minlength="2" required />
           </div>
 
           <div>

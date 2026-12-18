@@ -3,14 +3,14 @@ import { dismissToast, toasts } from '../stores/toast'
 </script>
 
 <template>
-  <div class="toast-region" aria-live="polite" aria-label="Benachrichtigungen">
+  <div class="toast-region" role="region" aria-label="Benachrichtigungen">
     <TransitionGroup name="list">
       <div
         v-for="toast in toasts"
         :key="toast.id"
         class="toast"
         :class="`toast-${toast.type}`"
-        role="status"
+        :role="toast.type === 'error' ? 'alert' : 'status'"
       >
         <span>{{ toast.message }}</span>
         <button

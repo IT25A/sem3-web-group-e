@@ -25,7 +25,7 @@
 - [x] **Projektidee festlegen:** `SchulKompass` – webbasierte Schülerverwaltung für die Sekundarstufe I (Klassen 7–10)
 - [x] **Frontend-Framework wählen:** Vue 3 (Composition API) + Vue Router + Vite
 
-### Noch offen (blockiert den Code-Start)
+### Noch offen (Backend-Modulteil)
 - [ ] **Backend-Framework + Schnittstellentechnologie wählen:** HTTP-basierte API (z. B. REST oder GraphQL).
 
 ---
@@ -64,7 +64,7 @@
 - [x] Responsive Design (Bildschirmgrößen und/oder Dark-/Light-Mode)
 - [x] Auslagerung aufwendiger Berechnungen in **WebAssembly** (`src/wasm/stats.wat` & `stats.wasm`)
 - [x] Dokumentation (Architektur, Code-Style, etc.) als Markdown oder AsciiDoc im Repository (`docs/architecture.md`, `docs/code-style.md`)
-- [x] Automatisierte Tests (**min. 30 % Line-Coverage** im Frontend)
+- [x] Automatisierte Tests (**min. 30 % Line-Coverage** im Frontend; aktuell > 95 % über alle JS-/Vue-Quelldateien)
 - [ ] **Text (Bewertung):** Ausführliche abschließende Bewertung des Frameworks (gute/schlechte Wahl für Anwendungsfall, herausstechende Hilfestellungen/Hindernisse, Vergleich mit anderen Technologien/Frameworks, Ausblick mit Featureideen)
 
 ---

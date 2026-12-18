@@ -98,8 +98,20 @@ describe('StudentFormView', () => {
     expect(router.currentRoute.value.path).toBe('/students')
   })
 
-  it('zeigt Fehlerzustand wenn Schüler zum Bearbeiten nicht existiert', async () => {
-    const { wrapper } = await mountAt('/students/9999/edit')
+  it('zeigt Fehlerzustand wenn Schüler zum Bearbeiten nicht existiert und bei Speicherfehler', async () => {
+    const { wrapper, router } = await mountAt('/students/9999/edit')
     expect(wrapper.text()).toContain('Schüler konnte nicht geladen werden.')
+
+    await router.push('/students/new')
+    await flushPromises()
+    expect(wrapper.find('h1').text()).toBe('Schüler anlegen')
+    expect(wrapper.find('#student-name').element.value).toBe('')
+
+    vi.spyOn(studentsApi, 'createStudent').mockRejectedValueOnce(new Error('Speicherfehler'))
+    await wrapper.find('#student-name').setValue('Lisa Test')
+    await wrapper.find('#student-birthdate').setValue('2010-05-10')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Speicherfehler')
   })
 })

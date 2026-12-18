@@ -89,4 +89,67 @@ describe('statsWasm (WebAssembly)', () => {
     expect(forecast.totalSimulatedDays).toBe(2000)
     expect(forecast.p95PeakAbsent).toBeGreaterThanOrEqual(1)
   })
+
+  it('erreicht exakte Rundungs- und Overflow-Parität zwischen WASM und JS', async () => {
+    const halfTie = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 9]
+    const wasmDist = await analyzeClassDistribution(halfTie)
+    const wasmForecast = await runAttendanceForecast({
+      totalStudents: 500,
+      notPresent: 250,
+      schoolDays: 40,
+      runs: 400,
+      seed: 202612,
+    })
+
+    resetWasmInstance()
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
+
+    const jsDist = await analyzeClassDistribution(halfTie)
+    const jsForecast = await runAttendanceForecast({
+      totalStudents: 500,
+      notPresent: 250,
+      schoolDays: 40,
+      runs: 400,
+      seed: 202612,
+    })
+
+    expect(wasmDist.engine).toBe('wasm')
+    expect(jsDist.engine).toBe('js')
+    expect(wasmDist.giniPercent).toBe(33.3)
+    expect(jsDist.giniPercent).toBe(wasmDist.giniPercent)
+    expect(wasmForecast.expectedDailyAbsent).toBe(jsForecast.expectedDailyAbsent)
+    expect(wasmForecast.expectedDailyAbsent).toBeGreaterThan(240)
+    expect(wasmForecast.p95PeakAbsent).toBe(jsForecast.p95PeakAbsent)
+  })
+
+  it('lädt WASM per instantiateStreaming und fällt bei Streaming-Fehler auf arrayBuffer zurück', async () => {
+    const arrayBufferCopy = () =>
+      wasmBytes.buffer.slice(wasmBytes.byteOffset, wasmBytes.byteOffset + wasmBytes.byteLength)
+
+    resetWasmInstance()
+    const streamSpy = vi
+      .spyOn(WebAssembly, 'instantiateStreaming')
+      .mockImplementation(async () => WebAssembly.instantiate(arrayBufferCopy()))
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        headers: { get: () => 'application/wasm' },
+        clone: () => ({ arrayBuffer: async () => arrayBufferCopy() }),
+        arrayBuffer: async () => arrayBufferCopy(),
+      }),
+    )
+
+    const streamed = await analyzeClassDistribution([4, 4])
+    expect(streamed.engine).toBe('wasm')
+    expect(streamSpy).toHaveBeenCalledTimes(1)
+
+    resetWasmInstance()
+    streamSpy.mockRejectedValueOnce(new Error('streaming unsupported'))
+    const buffered = await analyzeClassDistribution([4, 4])
+    expect(buffered.engine).toBe('wasm')
+    expect(buffered.mean).toBe(4)
+  })
 })

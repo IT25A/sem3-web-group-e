@@ -52,7 +52,7 @@ onMounted(() => {
 <template>
   <a href="#main-content" class="skip-link" @click.prevent="skipToMain">Zum Inhalt springen</a>
 
-  <header class="app-header">
+  <header class="app-header" @keydown.escape="menuOpen = false">
     <div class="header-inner">
       <div class="brand-row">
         <RouterLink to="/" class="brand">
@@ -128,10 +128,10 @@ onMounted(() => {
   <footer class="app-footer">
     <div class="footer-inner">
       <span>SchulKompass · Sekundarstufe I</span>
-      <div class="footer-links">
+      <nav class="footer-links" aria-label="Fußzeilennavigation">
         <RouterLink to="/about">Info</RouterLink>
         <RouterLink to="/imprint">Impressum</RouterLink>
-      </div>
+      </nav>
     </div>
   </footer>
 
@@ -211,6 +211,12 @@ onMounted(() => {
 .nav-links a,
 .nav-actions a {
   padding: 0.28rem 0.5rem;
+}
+
+.nav-links a[aria-current='page'],
+.nav-actions a[aria-current='page'] {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
 }
 
 .app-footer {

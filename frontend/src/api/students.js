@@ -205,14 +205,16 @@ let mockStudents = [
  * @throws {ApiError} Bei Netzwerk- oder Serverfehlern
  */
 export async function listStudents({ page = 1, limit = 10, ...filter } = {}) {
+  const safePage = Math.max(1, Math.trunc(Number(page) || 1))
+  const safeLimit = Math.max(1, Math.trunc(Number(limit) || 10))
   const cleanFilter = {
     ...filter,
     name: typeof filter.name === 'string' ? filter.name.trim() : filter.name,
   }
   if (!USE_MOCK) {
     const params = Object.fromEntries(
-      Object.entries({ page, limit, ...cleanFilter }).filter(
-        ([, v]) => v !== '' && v !== undefined,
+      Object.entries({ page: safePage, limit: safeLimit, ...cleanFilter }).filter(
+        ([, v]) => v !== '' && v !== undefined && v !== null,
       ),
     )
     const query = new URLSearchParams(params)
@@ -226,11 +228,11 @@ export async function listStudents({ page = 1, limit = 10, ...filter } = {}) {
       (!nameQuery || s.name.toLowerCase().includes(nameQuery)),
   )
   return {
-    items: items.slice((page - 1) * limit, page * limit),
-    page,
-    limit,
+    items: items.slice((safePage - 1) * safeLimit, safePage * safeLimit).map((s) => ({ ...s })),
+    page: safePage,
+    limit: safeLimit,
     total: items.length,
-    totalPages: Math.max(1, Math.ceil(items.length / limit)),
+    totalPages: Math.max(1, Math.ceil(items.length / safeLimit)),
   }
 }
 
@@ -252,7 +254,10 @@ export async function getStudentStats() {
     notPresent: mockStudents.filter((s) => s.status !== 'anwesend').length,
     perClass,
     perStatus,
-    latest: [...mockStudents].sort((a, b) => b.id - a.id).slice(0, 5),
+    latest: [...mockStudents]
+      .sort((a, b) => b.id - a.id)
+      .slice(0, 5)
+      .map((s) => ({ ...s })),
   }
 }
 
@@ -263,10 +268,14 @@ export async function getStudentStats() {
  * @throws {ApiError} Wenn der Schüler nicht existiert (404) oder ein Serverfehler auftritt
  */
 export async function getStudent(id) {
-  if (!USE_MOCK) return request(`/students/${id}`, { token: getToken() ?? undefined })
+  if (!USE_MOCK) {
+    return request(`/students/${encodeURIComponent(String(id))}`, {
+      token: getToken() ?? undefined,
+    })
+  }
   const student = mockStudents.find((s) => s.id === Number(id))
   if (!student) throw new ApiError(404, 'Nicht gefunden', 'NOT_FOUND')
-  return { ...student, entries: [...(mockEntries[student.id] ?? [])] }
+  return { ...student, entries: (mockEntries[student.id] ?? []).map((e) => ({ ...e })) }
 }
 
 /**
@@ -280,35 +289,47 @@ export async function createStudent(data) {
     return request('/students', { method: 'POST', body: data, token: getToken() ?? undefined })
   const student = { id: Math.max(0, ...mockStudents.map((s) => s.id)) + 1, ...data }
   mockStudents.push(student)
-  return student
+  return { ...student }
 }
 
 /**
  * Schüler ändern (PUT /students/:id).
- * @param {number} id Schüler-ID
+ * @param {number | string} id Schüler-ID
  * @param {Omit<Student, 'id'>} data Aktualisierte Schülerdaten
  * @returns {Promise<Student>}
  * @throws {ApiError} Wenn der Schüler nicht existiert (404) oder Auth/Validierung fehlschlägt
  */
 export async function updateStudent(id, data) {
-  if (!USE_MOCK)
-    return request(`/students/${id}`, { method: 'PUT', body: data, token: getToken() ?? undefined })
-  const index = mockStudents.findIndex((s) => s.id === Number(id))
+  if (!USE_MOCK) {
+    return request(`/students/${encodeURIComponent(String(id))}`, {
+      method: 'PUT',
+      body: data,
+      token: getToken() ?? undefined,
+    })
+  }
+  const numericId = Number(id)
+  const index = mockStudents.findIndex((s) => s.id === numericId)
   if (index < 0) throw new ApiError(404, 'Nicht gefunden', 'NOT_FOUND')
-  mockStudents[index] = { id: Number(id), ...data }
-  return mockStudents[index]
+  mockStudents[index] = { id: numericId, ...data }
+  return { ...mockStudents[index] }
 }
 
 /**
  * Schüler löschen (DELETE /students/:id).
- * @param {number} id Schüler-ID
+ * @param {number | string} id Schüler-ID
  * @returns {Promise<null>}
- * @throws {ApiError} Bei Auth- oder Serverfehlern
+ * @throws {ApiError} Wenn der Schüler nicht existiert (404) oder Auth/Serverfehler auftreten
  */
 export async function deleteStudent(id) {
-  if (!USE_MOCK)
-    return request(`/students/${id}`, { method: 'DELETE', token: getToken() ?? undefined })
+  if (!USE_MOCK) {
+    return request(`/students/${encodeURIComponent(String(id))}`, {
+      method: 'DELETE',
+      token: getToken() ?? undefined,
+    })
+  }
   const numericId = Number(id)
+  const exists = mockStudents.some((s) => s.id === numericId)
+  if (!exists) throw new ApiError(404, 'Nicht gefunden', 'NOT_FOUND')
   mockStudents = mockStudents.filter((s) => s.id !== numericId)
   delete mockEntries[numericId]
   return null
@@ -316,14 +337,14 @@ export async function deleteStudent(id) {
 
 /**
  * Schüler-Eintrag für einen Schüler anlegen (POST /students/:id/entries).
- * @param {number} studentId Schüler-ID
+ * @param {number | string} studentId Schüler-ID
  * @param {Omit<StudentEntry, 'id'>} data Eintragsdaten
  * @returns {Promise<StudentEntry>}
  * @throws {ApiError} Wenn der Schüler nicht existiert (404) oder Auth/Validierung fehlschlägt
  */
 export async function addStudentEntry(studentId, data) {
   if (!USE_MOCK) {
-    return request(`/students/${studentId}/entries`, {
+    return request(`/students/${encodeURIComponent(String(studentId))}/entries`, {
       method: 'POST',
       body: data,
       token: getToken() ?? undefined,
@@ -338,5 +359,5 @@ export async function addStudentEntry(studentId, data) {
   const entry = { id: Math.max(0, ...allIds) + 1, ...data }
   if (!mockEntries[numericId]) mockEntries[numericId] = []
   mockEntries[numericId].push(entry)
-  return entry
+  return { ...entry }
 }

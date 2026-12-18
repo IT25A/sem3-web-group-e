@@ -2,9 +2,10 @@
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { login } from '../api/auth'
-import { formatApiError } from '../api/client'
+import { formatApiError, USE_MOCK } from '../api/client'
 import { setSession } from '../stores/auth'
 import { showToast } from '../stores/toast'
+import { isValidEmail } from '../utils/format'
 
 const route = useRoute()
 const router = useRouter()
@@ -28,7 +29,7 @@ function fillDemo() {
 async function onSubmit() {
   error.value = ''
   const email = form.email.trim()
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!isValidEmail(email)) {
     error.value = 'Bitte eine gültige E-Mail-Adresse angeben.'
     return
   }
@@ -44,7 +45,10 @@ async function onSubmit() {
     showToast(`Willkommen zurück, ${session.user.name}.`)
     const redirect = route.query.redirect
     const target =
-      typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')
+      typeof redirect === 'string' &&
+      redirect.startsWith('/') &&
+      !redirect.startsWith('//') &&
+      !redirect.startsWith('/\\')
         ? redirect
         : '/students'
     await router.push(target)
@@ -59,8 +63,11 @@ async function onSubmit() {
 <template>
   <main id="main-content" class="auth-page">
     <section class="card auth-card">
-      <h1>Login</h1>
-      <div class="hint-box">
+      <div>
+        <h1>Login</h1>
+        <p class="page-subtitle">Pflichtfelder sind mit * markiert.</p>
+      </div>
+      <div v-if="USE_MOCK" class="hint-box">
         <p class="hint">
           Demo-Zugang: <code>lehrer@schule.de</code> / <code>schulkompass123</code>
         </p>

@@ -31,7 +31,7 @@ onMounted(checkApi)
       <p>
         SchulKompass ist eine Single-Page-Application zur Verwaltung von Schülern der Sekundarstufe
         I (Klassen 7 bis 10) und Schüler-Einträgen (Fehlzeiten, Noten, Bemerkungen). Sie entstand im
-        Rahmen der Module Webprogrammierung und API-Entwicklung (WiSe 2026).
+        Rahmen des Moduls Webprogrammierung (WiSe 2026).
       </p>
     </section>
 

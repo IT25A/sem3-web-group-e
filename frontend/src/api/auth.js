@@ -22,10 +22,11 @@ const mockUsers = [
  * @throws {ApiError} Bei ungültigen Zugangsdaten (401) oder API-Fehlern
  */
 export async function login({ email, password }) {
+  const cleanEmail = email.trim()
   if (!USE_MOCK) {
-    return request('/auth/login', { method: 'POST', body: { email, password } })
+    return request('/auth/login', { method: 'POST', body: { email: cleanEmail, password } })
   }
-  const normalizedEmail = email.trim().toLowerCase()
+  const normalizedEmail = cleanEmail.toLowerCase()
   const found = mockUsers.find(
     (u) => u.email.toLowerCase() === normalizedEmail && u.password === password,
   )
@@ -50,20 +51,23 @@ export async function login({ email, password }) {
  * @throws {ApiError} Bei bereits registrierter E-Mail (409) oder API-Fehlern
  */
 export async function register({ name, email, subject, password }) {
+  const cleanName = name.trim()
+  const cleanEmail = email.trim()
+  const cleanSubject = subject.trim()
   if (!USE_MOCK) {
     return request('/auth/register', {
       method: 'POST',
-      body: { name, email, subject, password },
+      body: { name: cleanName, email: cleanEmail, subject: cleanSubject, password },
     })
   }
-  const normalizedEmail = email.trim().toLowerCase()
+  const normalizedEmail = cleanEmail.toLowerCase()
   if (mockUsers.some((u) => u.email.toLowerCase() === normalizedEmail)) {
     throw new ApiError(409, 'E-Mail bereits registriert.', 'EMAIL_EXISTS')
   }
   const newUser = {
-    name: name.trim(),
-    email: email.trim(),
-    subject: subject.trim(),
+    name: cleanName,
+    email: cleanEmail,
+    subject: cleanSubject,
     role: 'Lehrer',
     password,
   }

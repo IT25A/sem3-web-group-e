@@ -18,17 +18,27 @@ describe('request', () => {
       expect.stringMatching(/\/x$/),
       expect.objectContaining({
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer tok',
+        },
         body: JSON.stringify({ b: 2 }),
       }),
     )
   })
 
-  it('liefert null bei Status 204', async () => {
+  it('liefert null bei Status 204, 205 und Content-Length 0', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue({ ok: true, status: 204, headers: { get: () => null } }),
+      vi
+        .fn()
+        .mockResolvedValueOnce({ ok: true, status: 204, headers: { get: () => null } })
+        .mockResolvedValueOnce({ ok: true, status: 205, headers: { get: () => null } })
+        .mockResolvedValueOnce({ ok: true, status: 200, headers: { get: () => '0' } }),
     )
+    expect(await request('/students/1', { method: 'DELETE' })).toBeNull()
+    expect(await request('/students/1', { method: 'DELETE' })).toBeNull()
     expect(await request('/students/1', { method: 'DELETE' })).toBeNull()
   })
 
@@ -55,7 +65,7 @@ describe('request', () => {
 })
 
 describe('formatApiError', () => {
-  it('übersetzt HTTP-Statuscodes in verständliche Meldungen', () => {
+  it('übersetzt HTTP-Statuscodes und Netzwerkfehler in verständliche Meldungen', () => {
     expect(formatApiError(new ApiError(401, 'Unauthorized'), 'Fallback')).toContain(
       'Sitzung abgelaufen',
     )
@@ -70,6 +80,14 @@ describe('formatApiError', () => {
       'Bereits vergeben',
     )
     expect(formatApiError(new ApiError(400, 'Ungültig'), 'Fallback')).toBe('Ungültig')
+    expect(formatApiError(new ApiError(422, 'Validierungsfehler'), 'Fallback')).toBe(
+      'Validierungsfehler',
+    )
+    expect(formatApiError(new ApiError(500, 'Internal Error'), 'Server down')).toBe('Server down')
+    expect(formatApiError(new ApiError(503, 'Unavailable'), '')).toContain('Serverfehler')
+    expect(formatApiError(new TypeError('Failed to fetch'), 'Fallback')).toContain(
+      'Server nicht erreichbar',
+    )
     expect(formatApiError(new Error('Netzwerkfehler'), 'Fallback')).toBe('Netzwerkfehler')
     expect(formatApiError('unknown', 'Fallback')).toBe('Fallback')
   })

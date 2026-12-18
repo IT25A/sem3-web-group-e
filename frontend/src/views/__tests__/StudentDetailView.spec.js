@@ -23,10 +23,11 @@ async function mountAt(path) {
 afterEach(() => vi.restoreAllMocks())
 
 describe('StudentDetailView', () => {
-  it('lädt und zeigt Stammdaten sowie vorhandene Einträge', async () => {
+  it('lädt und zeigt Stammdaten im deutschen Datumsformat sowie vorhandene Einträge', async () => {
     const { wrapper } = await mountAt('/students/1')
     expect(wrapper.find('h1').text()).toBe('Lukas Bergmann')
     expect(wrapper.text()).toContain('7c')
+    expect(wrapper.text()).toContain('12.03.2013')
     expect(wrapper.text()).toContain('lukas.bergmann@schule.de')
     expect(wrapper.text()).toContain('Referat sehr gut gehalten')
   })
@@ -95,8 +96,17 @@ describe('StudentDetailView', () => {
     expect(router.currentRoute.value.path).toBe('/students')
   })
 
-  it('zeigt Fehlerzustand bei unbekannter Schüler-ID', async () => {
-    const { wrapper } = await mountAt('/students/9999')
+  it('zeigt Fehlerzustand bei unbekannter Schüler-ID und setzt Formular bei ID-Wechsel zurück', async () => {
+    const { wrapper, router } = await mountAt('/students/1')
+    await wrapper.find('#entry-note').setValue('Nicht abgesendet')
+
+    await router.push('/students/2')
+    await flushPromises()
+    expect(wrapper.find('h1').text()).toBe('Emilia Richter')
+    expect(wrapper.find('#entry-note').element.value).toBe('')
+
+    await router.push('/students/9999')
+    await flushPromises()
     expect(wrapper.text()).toContain('Schüler konnte nicht geladen werden.')
   })
 })

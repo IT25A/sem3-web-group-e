@@ -13,7 +13,9 @@ const filter = reactive({ name: '', class: '', status: '' })
 const page = ref(1)
 const students = ref([])
 const total = ref(0)
+const totalPages = ref(1)
 const loading = ref(false)
+const deletingId = ref(null)
 const error = ref('')
 
 let requestSeq = 0
@@ -22,7 +24,7 @@ const hasActiveFilter = computed(() => Boolean(filter.name || filter.class || fi
 
 /** Berechnet die letzte verfügbare Seitennummer. */
 function lastPage() {
-  return Math.max(1, Math.ceil(total.value / LIMIT))
+  return Math.max(1, totalPages.value || Math.ceil(total.value / LIMIT))
 }
 
 /** Lädt die aktuelle Seite der Schülerliste unter Berücksichtigung veralteter Requests. */
@@ -33,8 +35,14 @@ async function load() {
   try {
     const res = await listStudents({ page: page.value, limit: LIMIT, ...filter })
     if (seq !== requestSeq) return
-    students.value = res.items
+    const computedTotalPages = res.totalPages ?? Math.max(1, Math.ceil(res.total / LIMIT))
     total.value = res.total
+    totalPages.value = Math.max(1, computedTotalPages)
+    if (res.items.length === 0 && res.total > 0 && page.value > totalPages.value) {
+      page.value = totalPages.value
+      return
+    }
+    students.value = res.items
   } catch (err) {
     if (seq !== requestSeq) return
     error.value = formatApiError(err, 'Schüler konnten nicht geladen werden.')
@@ -57,7 +65,8 @@ function resetFilters() {
  * @param {import('../api/students').Student} student Zu löschender Schüler
  */
 async function remove(student) {
-  if (!confirm(`${student.name} wirklich löschen?`)) return
+  if (deletingId.value !== null || !confirm(`${student.name} wirklich löschen?`)) return
+  deletingId.value = student.id
   error.value = ''
   try {
     await deleteStudent(student.id)
@@ -69,6 +78,8 @@ async function remove(student) {
     }
   } catch (err) {
     error.value = formatApiError(err, 'Schüler konnte nicht gelöscht werden.')
+  } finally {
+    deletingId.value = null
   }
 }
 
@@ -91,18 +102,12 @@ onMounted(load)
     <form class="filters card" @submit.prevent>
       <div class="filter-field">
         <label for="filter-name" class="sr-only">Name</label>
-        <input
-          id="filter-name"
-          v-model="filter.name"
-          placeholder="Name suchen"
-          aria-label="Name"
-          type="search"
-        />
+        <input id="filter-name" v-model="filter.name" placeholder="Name suchen" type="search" />
       </div>
 
       <div class="filter-field">
         <label for="filter-class" class="sr-only">Klasse</label>
-        <select id="filter-class" v-model="filter.class" aria-label="Klasse">
+        <select id="filter-class" v-model="filter.class">
           <option value="">Alle Klassen</option>
           <option v-for="c in STUDENT_CLASSES" :key="c" :value="c">{{ c }}</option>
         </select>
@@ -110,7 +115,7 @@ onMounted(load)
 
       <div class="filter-field">
         <label for="filter-status" class="sr-only">Anwesenheit</label>
-        <select id="filter-status" v-model="filter.status" aria-label="Anwesenheit">
+        <select id="filter-status" v-model="filter.status">
           <option value="">Alle Anwesenheiten</option>
           <option v-for="st in STUDENT_STATUSES" :key="st" :value="st">{{ st }}</option>
         </select>
@@ -122,7 +127,10 @@ onMounted(load)
     </form>
 
     <LoadingSpinner v-if="loading" label="Lade Schülerliste …" />
-    <p v-else-if="error" class="alert alert-error" role="alert">{{ error }}</p>
+    <div v-else-if="error" class="alert alert-error error-row" role="alert">
+      <span>{{ error }}</span>
+      <button type="button" class="btn btn-sm" @click="load">Erneut laden</button>
+    </div>
     <p v-else-if="!students.length" class="empty-state">Keine Schüler gefunden.</p>
 
     <div v-else class="table-wrapper">
@@ -154,7 +162,12 @@ onMounted(load)
                 <RouterLink :to="`/students/${s.id}/edit`" class="btn btn-sm">
                   Bearbeiten
                 </RouterLink>
-                <button type="button" class="btn btn-sm btn-danger" @click="remove(s)">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-danger"
+                  :disabled="deletingId === s.id"
+                  @click="remove(s)"
+                >
                   Löschen
                 </button>
               </div>
@@ -166,7 +179,7 @@ onMounted(load)
 
     <nav class="pager" aria-label="Seiten">
       <button type="button" class="btn btn-sm" :disabled="page <= 1" @click="page--">Zurück</button>
-      <span class="pager-info">Seite {{ page }} / {{ lastPage() }}</span>
+      <span class="pager-info" aria-live="polite">Seite {{ page }} / {{ lastPage() }}</span>
       <button type="button" class="btn btn-sm" :disabled="page >= lastPage()" @click="page++">
         Weiter
       </button>
@@ -198,8 +211,17 @@ onMounted(load)
   align-items: center;
 }
 
+.error-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
 .pager {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
   align-items: center;
   justify-content: flex-end;

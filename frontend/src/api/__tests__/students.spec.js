@@ -57,4 +57,17 @@ describe('students (Mock)', () => {
     expect(Object.values(stats.perStatus).reduce((a, b) => a + b, 0)).toBe(stats.total)
     expect(stats.latest.length).toBeLessThanOrEqual(5)
   })
+
+  it('wirft ApiError 404 beim Löschen einer unbekannten ID und normalisiert Pagination', async () => {
+    await expect(deleteStudent(9999)).rejects.toMatchObject({ status: 404 })
+
+    const res = await listStudents({ page: -3, limit: 0 })
+    expect(res.page).toBe(1)
+    expect(res.limit).toBe(10)
+
+    const copy = res.items[0]
+    copy.name = 'Verändert'
+    const fresh = await getStudent(copy.id)
+    expect(fresh.name).not.toBe('Verändert')
+  })
 })

@@ -58,7 +58,25 @@ Hinweise:
 - **Designsystem, Standards & UI-Komponenten:**
   - `base.css` & `main.css`: Vollständige Light-/Dark-Mode-Design-Tokens mit `color-scheme`, Entfernung des veralteten `clip: rect(...)` (ersetzt durch `clip-path: inset(50%)`), Entfernung von `font-weight: normal` aus dem `*`-Reset, Seiten-/Listen-Animationen inkl. `prefers-reduced-motion`.
   - Neue Komponenten: `StatusBadge.vue`, `LoadingSpinner.vue`, `AppToast.vue`.
-  - `App.vue` & alle 13 Views aufgewertet (SVG-Kompass-Logo, mobiles Navigationsmenü, globaler Theme-Toggle, `id="main-content"` auf allen `<main>`-Elementen, `<th scope="col">`, `<label for="...">`, Zukunfts-Geburtsdatum-Prüfung, Kategorie-Filter in `SavedNotesView`, Demo-Daten-Button in `LoginView`, Race-Condition-Schutz in `StudentListView`).
+  - `App.vue` & alle 12 Views (13 Routen) aufgewertet (SVG-Kompass-Logo, mobiles Navigationsmenü, globaler Theme-Toggle, `id="main-content"` auf allen `<main>`-Elementen, `<th scope="col">`, `<label for="...">`, Zukunfts-Geburtsdatum-Prüfung, Kategorie-Filter in `SavedNotesView`, Demo-Daten-Button in `LoginView`, Race-Condition-Schutz in `StudentListView`).
 - **Tests & Dokumentation:**
   - Neue Test-Suites für `statsWasm`, `theme`, `toast` und `auth`-API sowie Ausbau bestehender Tests (60 Tests in 16 Dateien, > 90 % Line-Coverage).
   - `README.md`, `docs/requirements-matrix.md`, `docs/architecture.md`, `docs/code-style.md`, `docs/vorbereitung.md` und `docs/wissenschaftlicher-text-gliederung.md` für das Frontend vervollständigt (Backend-`_TODO_`s unverändert).
+
+## 2026-12-18 – Feinschliff: WASM-Parität, WCAG 2.1 AA, W3C-Standards & Live-Contract-Tests
+
+- **WebAssembly (`stats.wat`, `build-wasm.mjs`, `stats.wasm`, `statsWasm.js`):**
+  - `i32`-Overflow-Schutz in `simulateAttendanceRisk` über `f64`-Akkumulation (`totalAbsent`) und bitgenaue `.5`-Rundungsparität zwischen WASM und JS (`f64.floor(x + 0.5)`).
+  - Robusteres `loadStatsWasm()` mit Fallback von `instantiateStreaming` auf `arrayBuffer()` (auch bei inlined `data:`-URLs im Vite-Build).
+- **Gemeinsame Helfer (`utils/format.js`) & API-/Router-Hardening:**
+  - Zeitzonen-sicheres `getLocalTodayIso`, `formatDateDe`, `formatTimestampDe`, `formatDecimalDe`, `isValidEmail` und `getInitials` zentralisiert.
+  - `client.js`: Trailing-Slash-Bereinigung bei `VITE_API_BASE_URL`, `Accept: application/json`, Status `205`, `422`/`>=500` und Übersetzung englischer `fetch`-Netzwerkfehler.
+  - `students.js` & `auth.js`: `encodeURIComponent` für `:id`-Pfade, sichere Pagination-Defaults, 404 bei fehlendem `deleteStudent`-Mock und geklonte Mock-Rückgaben.
+  - `main.js` & `router/index.js`: Frühe Theme-Initialisierung (`initTheme()`) und Erhalt der Browser-Scrollposition (`savedPosition`).
+- **W3C-Validität, WCAG 2.1 AA & Barrierefreiheit:**
+  - CSS-Tokens in `base.css` zentralisiert, `--color-border-strong` auf ≥ 3:1 Non-Text-Contrast angehoben, Vendor-Präfixe und ungenutzte Aliase entfernt.
+  - `App.vue` & `AppToast.vue`: Escape-Schließen des mobilen Menüs, semantische `<nav>` im Footer, `role="region"` + dynamisches `role="alert"`/`"status"` in Toasts.
+  - Alle Views: W3C-konforme Section-Überschriften, einheitliche deutsche Datums-/Zahlenformate, Race-Condition-Schutz in `StudentDetailView` & `StudentFormView`, Doppelklick-Schutz beim Löschen.
+- **Tooling, Tests & Doku:**
+  - `vitest.config.js` auf Quellcode-Coverage (`src/**/*.{js,vue}`) eingestellt; `package.json` um `format:check` erweitert und `build-wasm.mjs` formatiert.
+  - Neue Test-Suites für `utils/format`, UI-Komponenten (`AppToast`, `StatusBadge`, `LoadingSpinner`) und alle 9 Live-API-Endpoints (`liveContract.spec.js`); bestehende Suites und Dokumentation vollständig abgeglichen.
