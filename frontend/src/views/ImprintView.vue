@@ -7,7 +7,7 @@
     <section class="card imprint-card">
       <h2>Projektkontext</h2>
       <p>
-        Studentisches Projekt im Rahmen der Module Webprogrammierung und API-Entwicklung (WiSe 2026)
+        Studentisches Projekt im Rahmen des Moduls Webprogrammierung (WiSe 2026)
         an der Hochschule für Wirtschaft und Recht Berlin. Kein kommerzielles Angebot.
       </p>
 
