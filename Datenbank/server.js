@@ -2,7 +2,7 @@ import express from "express";
 import Database from "better-sqlite3";
 
 const app = express();
-const db = new Database("klassenbuch.db");
+const db = new Database("Klassenbuch.db");
 
 app.use(express.json());
 app.use(express.static("public"));
@@ -31,6 +31,24 @@ app.get("/api/noten", (req, res) => {
     res.json(noten);
 });
 
+// Eltern vom Schueler
+app.get("/api/eltern", (req, res) => {
+  const eltern = db.prepare(`
+    SELECT
+      s.vorname AS schueler_vorname,
+      s.nachname AS schueler_nachname,
+      e.vorname AS eltern_vorname,
+      e.nachname AS eltern_nachname,
+      e.email,
+      se.beziehung
+    FROM schueler_eltern AS se
+    JOIN schueler AS s ON s.schueler_id = se.schueler_id
+    JOIN eltern AS e ON e.eltern_id = se.eltern_id
+    ORDER BY s.nachname, e.nachname
+  `).all();
+
+  res.json(eltern);
+});
 app.listen(3000, () => {
   console.log("Server läuft unter http://localhost:3000");
 });
