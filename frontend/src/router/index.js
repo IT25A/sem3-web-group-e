@@ -61,12 +61,6 @@ export const routes = [
     meta: { title: 'Klassenbuch', requiresAuth: true },
   },
   {
-    path: '/calendar',
-    name: 'calendar',
-    component: () => import('../views/CalendarView.vue'),
-    meta: { title: 'Kalender', requiresAuth: true },
-  },
-  {
     path: '/saved',
     name: 'saved',
     component: () => import('../views/SavedNotesView.vue'),
@@ -77,12 +71,6 @@ export const routes = [
     name: 'profile',
     component: () => import('../views/ProfileView.vue'),
     meta: { title: 'Profil', requiresAuth: true },
-  },
-  {
-    path: '/stats',
-    name: 'stats',
-    component: () => import('../views/StatsView.vue'),
-    meta: { title: 'Statistik' },
   },
   {
     path: '/about',

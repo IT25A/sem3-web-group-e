@@ -42,24 +42,17 @@ describe('request', () => {
     expect(await request('/students/1', { method: 'DELETE' })).toBeNull()
   })
 
-  it('wirft ApiError mit Status und JSON-Fehlerdetails bei Fehler', async () => {
+  it('wirft ApiError mit Status und Fehlertext des Servers bei Fehler', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue({
         ok: false,
         status: 404,
         statusText: 'Not Found',
-        json: async () => ({
-          error: { code: 'NOT_FOUND', message: 'Schüler fehlt', details: ['id'] },
-        }),
+        json: async () => ({ error: { message: 'Schüler fehlt' } }),
       }),
     )
-    await expect(request('/x')).rejects.toMatchObject({
-      status: 404,
-      code: 'NOT_FOUND',
-      message: 'Schüler fehlt',
-      details: ['id'],
-    })
+    await expect(request('/x')).rejects.toMatchObject({ status: 404, message: 'Schüler fehlt' })
     await expect(request('/x')).rejects.toBeInstanceOf(ApiError)
   })
 })

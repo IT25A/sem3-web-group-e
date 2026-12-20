@@ -1,6 +1,5 @@
 <script setup>
 import { onMounted, ref } from 'vue'
-import { USE_MOCK } from '../api/client'
 import { getApiHealth } from '../api/health'
 
 /** Zustand der API-Verbindung: 'prüfe' | 'online' | 'offline'. */
@@ -46,7 +45,6 @@ onMounted(checkApi)
           Klassen, Klassenbuch mit Anwesenheit pro Stunde und ein Kalender für Fehltage und Termine
         </li>
         <li>Elternsprechtage und Klassentermine; Schüler sehen nur ihre eigenen Einträge</li>
-        <li>Klassenanalyse (Mittelwert, Streuung, Balance-Score) über WebAssembly</li>
       </ul>
     </section>
 
@@ -54,9 +52,7 @@ onMounted(checkApi)
       <div class="status-head">
         <div>
           <h2>API-Status</h2>
-          <p class="page-subtitle">
-            Betriebsmodus: <code>{{ USE_MOCK ? 'Mock-Modus (lokal)' : 'Live Web-API' }}</code>
-          </p>
+          <p class="page-subtitle">Prüft <code>GET /api/health</code> des Backends.</p>
         </div>
         <button type="button" class="btn btn-sm" @click="checkApi">Erneut prüfen</button>
       </div>

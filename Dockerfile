@@ -2,14 +2,13 @@
 # Express liefert unter /api die REST-API und sonst das gebaute Frontend (mit SPA-Fallback) aus.
 # Struktur angelehnt an IT25A/deploy-workflows (examples/react-express-sqlite).
 
-# Stage 1 "web": Frontend bauen. Die API liegt auf demselben Host, daher relative URL und kein Mock-Modus.
+# Stage 1 "web": Frontend bauen. Die API liegt auf demselben Host, daher relative URL.
 FROM node:26-alpine AS web
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend ./
 ENV VITE_API_BASE_URL=/api
-ENV VITE_USE_MOCK=false
 RUN npm run build
 
 # Stage 2 "api-deps": Laufzeit-Abhängigkeiten des Backends. better-sqlite3 bringt fertige Binaries für
@@ -25,7 +24,7 @@ WORKDIR /app/backend
 ENV NODE_ENV=production
 ENV PORT=3000
 ENV STATIC_DIR=/app/frontend/dist
-ENV DB_FILE=/data/Klassenbuch.db
+ENV DB_FILE=/data/schulkompass.db
 COPY --from=api-deps /app/backend/node_modules ./node_modules
 COPY backend/package.json ./
 COPY backend/src ./src

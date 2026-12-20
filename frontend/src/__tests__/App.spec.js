@@ -15,7 +15,6 @@ function mountApp() {
       { path: '/', component: { template: '<main><h1>Start</h1></main>' } },
       { path: '/students', component: { template: '<main />' } },
       { path: '/saved', component: { template: '<main />' } },
-      { path: '/stats', component: { template: '<main />' } },
       { path: '/profile', component: { template: '<main />' } },
       { path: '/login', component: { template: '<main />' } },
       { path: '/register', component: { template: '<main />' } },

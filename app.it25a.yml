@@ -10,4 +10,4 @@ services:
     route: { host: "@" }
     volumes: ["data:/data"]          # SQLite-Datei überlebt Updates (Ordner gehört dem User "node", siehe Dockerfile)
     environment:
-      DB_FILE: /data/Klassenbuch.db
+      DB_FILE: /data/schulkompass.db

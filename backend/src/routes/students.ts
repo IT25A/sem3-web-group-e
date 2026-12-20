@@ -61,37 +61,13 @@ export function createStudent(db: Db, classId: number, body: Record<string, unkn
   return db.prepare(`${SELECT} WHERE s.id = ?`).get(lastInsertRowid)
 }
 
-/** Schüler-CRUD, Einträge und Statistik (`/api/students`). Schreiben nur mit Login. */
+/** Schüler-CRUD und Einträge (`/api/students`). Schreiben nur mit Login. */
 export function studentsRouter(db: Db): Router {
   const router = Router()
   const login = requireLogin(db)
   const classIdOf = (name: unknown) =>
     (db.prepare('SELECT id FROM classes WHERE name = ?').get(text(name)) as { id: number } | undefined)?.id ??
     fail(400, `Klasse "${text(name)}" existiert nicht.`)
-
-  // Muss vor /:id stehen.
-  router.get('/stats', (_req, res) => {
-    const perClass: Record<string, number> = {}
-    const classRows = db
-      .prepare(
-        `SELECT c.name, COUNT(*) AS n FROM students s JOIN classes c ON c.id = s.class_id
-         GROUP BY c.id ORDER BY CAST(c.name AS INTEGER), c.name`,
-      )
-      .all() as { name: string; n: number }[]
-    for (const row of classRows) perClass[row.name] = row.n
-    const perStatus = Object.fromEntries(STATUSES.map((s) => [s, 0]))
-    for (const row of db.prepare('SELECT status, COUNT(*) AS n FROM students GROUP BY status').all() as { status: string; n: number }[]) {
-      perStatus[row.status] = row.n
-    }
-    const total = Object.values(perClass).reduce((sum, n) => sum + n, 0)
-    res.json({
-      total,
-      notPresent: total - (perStatus.anwesend ?? 0),
-      perClass,
-      perStatus,
-      latest: db.prepare(`${SELECT} ORDER BY s.id DESC LIMIT 5`).all(),
-    })
-  })
 
   router.get('/', (req, res) => {
     const q = req.query

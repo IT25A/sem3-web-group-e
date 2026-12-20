@@ -9,7 +9,7 @@
 - **Zeilenenden:** LF (`\n`) — einheitlich über Windows/macOS/Linux (`.gitattributes` erzwingt LF)
 - **Einrückung:** 2 Leerzeichen (keine Tabs)
 - **Dateiende:** Genau eine abschließende Leerzeile, kein Trailing Whitespace (außer in `.md`)
-- **Formatter / Linter:** Frontend: Prettier + ESLint + Oxlint; Backend: TypeScript strict (`npm run typecheck`)
+- **Formatter / Linter:** Frontend: Prettier + ESLint; Backend: TypeScript strict (`npm run typecheck`)
 
 ---
 
@@ -51,6 +51,6 @@ export async function fetchItems(filter) {
 ---
 
 ## 5. Testing & Coverage (Begeisterungsmerkmal: min. 30 % Line-Coverage)
-- **Frontend:** Unit- & Komponenten-Tests mit **Vitest + Vue Test Utils + @vitest/coverage-v8** (inkl. WebAssembly-Tests über vorgeladenes `stats.wasm` in `src/test/setup.js`), Ziel **≥ 30 % Line-Coverage**.
-- **Backend:** Unit- & Integrations-Tests (z. B. Auth/Registrierung, CRUD-Endpoints, Pagination/Filter, Fehlerfälle), Ziel **≥ 30 % Line-Coverage**.
-- **Test-Benennung:** `*.spec.js` (Frontend) bzw. `*.test.js` / `*.test.ts` mit klarem `describe` / `it`-Aufbau.
+- **Frontend:** Unit- & Komponenten-Tests mit **Vitest + Vue Test Utils + @vitest/coverage-v8** (API-Module werden in View-Tests gemockt), Ziel **≥ 30 % Line-Coverage**.
+- **Backend:** API-Tests mit `node:test` gegen In-Memory-SQLite (Auth/Registrierung, CRUD-Endpoints, Pagination/Filter, Fehlerfälle), Ziel **≥ 30 % Line-Coverage**.
+- **Test-Benennung:** `*.spec.js` (Frontend) bzw. `*.test.ts` mit klarem `describe` / `it`-Aufbau.

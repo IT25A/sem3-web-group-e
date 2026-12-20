@@ -50,7 +50,7 @@ async function onSubmit() {
     })
     setSession(session)
     showToast(`Konto erstellt. Willkommen, ${session.user.name}!`)
-    await router.push('/students')
+    await router.push('/')
   } catch (err) {
     error.value = formatApiError(err, 'Registrierung fehlgeschlagen.')
   } finally {

@@ -18,9 +18,6 @@
 *.sqlite
 *.sqlite3
 # Nicht benötigte Projektteile
-my-nest-api
-Datenbank
-shared
 docs
 data
 *.md

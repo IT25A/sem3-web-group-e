@@ -4,14 +4,13 @@
 > **Basis-URL:** `/api` (im Dev-Server leitet Vite an `http://localhost:3000` weiter). Format JSON. Schreibende Endpoints brauchen `Authorization: Bearer <token>` (sonst `401`).
 > **Fehlerformat:** `{ "error": { "message": "…" } }`
 
-## 1. Endpoints (Pflicht: 9, umgesetzt: 22)
+## 1. Endpoints (Pflicht: 9, umgesetzt: 21)
 
 | Methode & Pfad | Zweck | Statuscodes | Login |
 |---|---|---|---|
 | `POST /api/auth/register` | Lehrkraft registrieren (`name, email, subject, password`) → `{token, user}` | `201, 400, 409` | – |
 | `POST /api/auth/login` | Anmelden (`email, password`) → `{token, user}` | `200, 401` | – |
 | `GET /api/students` | Schülerliste; Query `page, limit, class, name, status` → `{items, page, limit, total, totalPages}` | `200` | – |
-| `GET /api/students/stats` | Kennzahlen `total, notPresent, perClass, perStatus, latest` (vor `/:id` registriert) | `200` | – |
 | `GET /api/students/:id` | Schüler mit `entries` und `absences` (Fehltage aus dem Klassenbuch) | `200, 404` | – |
 | `POST /api/students` | Schüler anlegen (`name, class, birthdate, email?, status?`) | `201, 400, 401` | ✔ |
 | `PUT /api/students/:id` | Schüler ändern | `200, 400, 401, 404` | ✔ |
@@ -34,30 +33,28 @@
 Werte: `status` = `anwesend`, `krank`, `entschuldigt`, `unentschuldigt`; Klassen z. B. `7a`–`10c`.
 Es gibt bewusst nur eine Rollen-Unterscheidung: Konten mit Rolle `Schueler` sehen im Kalender nur Eigenes. Die Oberfläche blendet Bearbeiten-Funktionen für Schüler aus.
 
-## 2. Unterseiten (Pflicht: 12, umgesetzt: 15 + 404)
+## 2. Unterseiten (Pflicht: 12, umgesetzt: 13 + 404)
 
 | Route | Inhalt | Genutzte Endpoints | Login nötig |
 |---|---|---|---|
-| `/` | Dashboard | `stats` | – |
+| `/` | Startseite = Kalender (Fehltage, Elternsprechtage, Klassentermine; Gäste sehen eine Anmelde-Aufforderung) | `calendar`, `appointments`, `classes` | ✔ (Kalender) |
 | `/login`, `/register` | Anmeldung, Registrierung | `auth/*` | – |
 | `/students` | Liste mit Pagination + 3 Filtern, Löschen | `GET/DELETE students` | – |
 | `/students/new`, `/students/:id/edit` | Formular (5 Felder) | `POST/PUT students` | ✔ |
 | `/students/:id` | Detail, Einträge, Fehltage | `GET students/:id`, `entries` | – |
 | `/classes` | Klassen, Schüler je Klasse | `classes`, `classes/:id/students` | – |
 | `/classbook` | Stunden, Anwesenheit erfassen | `lessons`, `attendance` | ✔ |
-| `/calendar` | Kalender (Fehltage, Elternsprechtage, Klassentermine) | `calendar`, `appointments` | ✔ |
 | `/saved` | Lokale Notizen (CRUD in `localStorage`) | – | – |
 | `/profile` | Profil, Dark-Mode, Logout | – | ✔ |
-| `/stats` | Auswertung, WebAssembly-Klassenanalyse | `stats` | – |
 | `/about` | Info, API-Status | `health` | – |
 | `/imprint` | Impressum | – | – |
 
 ## 3. Abnahme
 
-- [x] Alle Endpoints werden vom Frontend genutzt (abgesichert durch `frontend/src/api/__tests__/liveContract.spec.js`)
-- [x] 15 Unterseiten, Formulare mit > 3 Feldern (`/students/new`, Terminformular, Klassenbuch-Formular)
+- [x] Alle Endpoints werden vom Frontend genutzt (abgesichert durch `frontend/src/api/__tests__/endpoints.spec.js`)
+- [x] 13 Unterseiten, Formulare mit > 3 Feldern (`/students/new`, Terminformular, Klassenbuch-Formular)
 - [x] Pagination + Filter nach 3 Eigenschaften (`GET /students`)
 - [x] Registrierung + Login, geschützte Schreib-Endpoints
 - [x] Client-Storage-CRUD (`/saved`)
 - [x] Persistenz in SQLite, Dark-/Light-Mode, automatisierte Tests (Backend und Frontend > 30 % Coverage)
-- [ ] Wissenschaftlicher Text (siehe `docs/wissenschaftlicher-text-gliederung.md`)
+- [x] Wissenschaftlicher Text (`docs/wissenschaftlicher-text.md`); offen: persönliche Angaben auf dem Deckblatt und PDF-Export

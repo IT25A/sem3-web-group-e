@@ -8,8 +8,8 @@ beforeEach(() => {
 })
 
 describe('router', () => {
-  it('definiert alle 15 Unterseiten plus 404-Fallback und lädt alle Lazy-Komponenten', async () => {
-    expect(routes).toHaveLength(16)
+  it('definiert alle 13 Unterseiten plus 404-Fallback und lädt alle Lazy-Komponenten', async () => {
+    expect(routes).toHaveLength(14)
     const names = routes.map((r) => r.name)
     expect(names).toEqual([
       'home',
@@ -21,10 +21,8 @@ describe('router', () => {
       'student-edit',
       'classes',
       'classbook',
-      'calendar',
       'saved',
       'profile',
-      'stats',
       'about',
       'imprint',
       'not-found',

@@ -3,26 +3,16 @@ import { getToken } from '../stores/auth'
 // Standard: relativ, im Dev-Server leitet Vite /api an das Backend (Port 3000) weiter (siehe vite.config.js).
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '')
 
-/**
- * Mock-Modus nur für Schüler und Login (`VITE_USE_MOCK=true`); Standard ist das echte Backend.
- * @type {boolean}
- */
-export const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
-
-/** Fehler mit HTTP-Status und optionalem Fehlercode, damit die UI auf 401/404/409 reagieren kann. */
+/** Fehler mit HTTP-Status, damit die UI auf 401/404/409 reagieren kann. */
 export class ApiError extends Error {
   /**
    * @param {number} status HTTP-Statuscode
    * @param {string} message Fehlertext
-   * @param {string | null} [code=null] Optionaler maschinenlesbarer Fehlercode
-   * @param {Array<unknown>} [details=[]] Optionale Validierungsdetails
    */
-  constructor(status, message, code = null, details = []) {
+  constructor(status, message) {
     super(message)
     this.name = 'ApiError'
     this.status = status
-    this.code = code
-    this.details = details
   }
 }
 
@@ -45,11 +35,8 @@ export async function request(path, { method = 'GET', body, token } = {}) {
   })
   if (!res.ok) {
     const payload = await res.json?.().catch(() => null)
-    const errObj = payload?.error ?? payload
-    const message = errObj?.message || res.statusText || `HTTP ${res.status}`
-    const code = errObj?.code ?? null
-    const details = Array.isArray(errObj?.details) ? errObj.details : []
-    throw new ApiError(res.status, message, code, details)
+    const message = payload?.error?.message || res.statusText || `HTTP ${res.status}`
+    throw new ApiError(res.status, message)
   }
   if (res.status === 204 || res.status === 205 || res.headers?.get?.('content-length') === '0') {
     return null

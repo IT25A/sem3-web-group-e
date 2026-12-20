@@ -1,8 +1,9 @@
-import { afterEach, describe, it, expect, vi } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import StudentDetailView from '../StudentDetailView.vue'
 import * as studentsApi from '../../api/students'
+import { LUKAS, mockGetStudent } from '../../test/fixtures'
 
 async function mountAt(path) {
   const router = createRouter({
@@ -20,13 +21,15 @@ async function mountAt(path) {
   return { wrapper, router }
 }
 
+beforeEach(() => {
+  mockGetStudent()
+})
 afterEach(() => vi.restoreAllMocks())
 
 describe('StudentDetailView', () => {
   it('zeigt Fehltage aus dem Klassenbuch, sofern die API sie liefert', async () => {
-    const real = await studentsApi.getStudent(1)
-    vi.spyOn(studentsApi, 'getStudent').mockResolvedValue({
-      ...real,
+    studentsApi.getStudent.mockResolvedValue({
+      ...LUKAS,
       absences: [
         { date: '2026-12-11', period: 1, subject: 'Mathematik', status: 'krank', note: 'Grippe' },
         { date: '2026-12-11', period: 2, subject: 'Deutsch', status: 'krank', note: '' },
@@ -39,7 +42,7 @@ describe('StudentDetailView', () => {
     expect(rows[0].text()).toContain('Grippe')
     expect(rows[1].text()).toContain('–')
 
-    vi.restoreAllMocks()
+    studentsApi.getStudent.mockResolvedValue(LUKAS)
     const { wrapper: plain } = await mountAt('/students/1')
     expect(plain.find('[data-test="absence-row"]').exists()).toBe(false)
   })

@@ -2,7 +2,7 @@
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { login } from '../api/auth'
-import { formatApiError, USE_MOCK } from '../api/client'
+import { formatApiError } from '../api/client'
 import { setSession } from '../stores/auth'
 import { showToast } from '../stores/toast'
 import { isValidEmail } from '../utils/format'
@@ -50,7 +50,7 @@ async function onSubmit() {
       !redirect.startsWith('//') &&
       !redirect.startsWith('/\\')
         ? redirect
-        : '/students'
+        : '/'
     await router.push(target)
   } catch (err) {
     error.value = formatApiError(err, 'Anmeldung fehlgeschlagen.')
@@ -67,7 +67,7 @@ async function onSubmit() {
         <h1>Login</h1>
         <p class="page-subtitle">Pflichtfelder sind mit * markiert.</p>
       </div>
-      <div v-if="USE_MOCK" class="hint-box">
+      <div class="hint-box">
         <p class="hint">
           Demo-Zugang: <code>lehrer@schule.de</code> / <code>schulkompass123</code>
         </p>

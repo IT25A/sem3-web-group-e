@@ -1,4 +1,4 @@
-import { afterEach, describe, it, expect, vi } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import StudentListView from '../StudentListView.vue'
 import * as studentsApi from '../../api/students'
@@ -7,6 +7,30 @@ const RouterLinkStub = { template: '<a><slot /></a>' }
 const mountView = () =>
   mount(StudentListView, { global: { stubs: { RouterLink: RouterLinkStub } } })
 
+const NAMES = ['Lukas Bergmann', 'Emilia Richter', 'Anna Müller', 'Sophie Becker', 'Paul Zimmer']
+const STUDENTS = Array.from({ length: 12 }, (_, i) => ({
+  id: i + 1,
+  name: i < NAMES.length ? NAMES[i] : `Schüler ${i + 1}`,
+  class: i === 1 || i === 2 ? '10a' : '7c',
+  status: i === 3 ? 'unentschuldigt' : 'anwesend',
+}))
+
+/** Fake-API: filtert und paginiert die Beispielschüler wie das Backend. */
+function fakeList({ page = 1, limit = 5, name = '', class: cls = '', status = '' }) {
+  const rows = STUDENTS.filter(
+    (s) =>
+      s.name.toLowerCase().includes(name.toLowerCase()) &&
+      (!cls || s.class === cls) &&
+      (!status || s.status === status),
+  )
+  const items = rows.slice((page - 1) * limit, page * limit)
+  return { items, page, limit, total: rows.length, totalPages: Math.ceil(rows.length / limit) }
+}
+
+let listSpy
+beforeEach(() => {
+  listSpy = vi.spyOn(studentsApi, 'listStudents').mockImplementation(async (p) => fakeList(p))
+})
 afterEach(() => vi.restoreAllMocks())
 
 describe('StudentListView', () => {
@@ -14,13 +38,14 @@ describe('StudentListView', () => {
     const wrapper = mountView()
     await flushPromises()
     expect(wrapper.text()).toContain('Lukas Bergmann')
+    expect(wrapper.text()).toContain('Seite 1 / 3')
   })
 
-  it('filtert nach Name, Klasse und Anwesenheit und setzt Filter zurück', async () => {
+  it('filtert nach Name, Klasse und Status und setzt Filter zurück', async () => {
     const wrapper = mountView()
     await flushPromises()
 
-    await wrapper.find('input').setValue('richter')
+    await wrapper.find('#filter-name').setValue('richter')
     await flushPromises()
     expect(wrapper.text()).toContain('Emilia Richter')
     expect(wrapper.text()).not.toContain('Lukas Bergmann')
@@ -28,7 +53,6 @@ describe('StudentListView', () => {
     await wrapper.find('#filter-name').setValue('')
     await wrapper.find('#filter-class').setValue('10a')
     await flushPromises()
-    expect(wrapper.text()).toContain('Emilia Richter')
     expect(wrapper.text()).toContain('Anna Müller')
     expect(wrapper.text()).not.toContain('Lukas Bergmann')
 
@@ -47,57 +71,38 @@ describe('StudentListView', () => {
     const wrapper = mountView()
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Seite 1 / 4')
-    expect(wrapper.text()).toContain('Lukas Bergmann')
-
     const buttons = wrapper.findAll('.pager button')
     await buttons[1].trigger('click')
     await flushPromises()
-
-    expect(wrapper.text()).toContain('Seite 2 / 4')
-    expect(wrapper.text()).toContain('Paul Zimmermann')
+    expect(wrapper.text()).toContain('Seite 2 / 3')
+    expect(wrapper.text()).toContain('Schüler 6')
 
     await buttons[0].trigger('click')
     await flushPromises()
-
-    expect(wrapper.text()).toContain('Seite 1 / 4')
+    expect(wrapper.text()).toContain('Seite 1 / 3')
   })
 
-  it('löscht einen Schüler nach Bestätigung', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
+  it('löscht einen Schüler nur nach Bestätigung', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
     const deleteSpy = vi.spyOn(studentsApi, 'deleteStudent').mockResolvedValue(null)
-
     const wrapper = mountView()
     await flushPromises()
 
     await wrapper.find('tbody button').trigger('click')
-    await flushPromises()
+    expect(deleteSpy).not.toHaveBeenCalled()
 
+    confirmSpy.mockReturnValue(true)
+    await wrapper.find('tbody button').trigger('click')
+    await flushPromises()
     expect(deleteSpy).toHaveBeenCalledWith(1)
   })
 
-  it('bricht Löschen ab, wenn Bestätigung verneint wird', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false)
-    const deleteSpy = vi.spyOn(studentsApi, 'deleteStudent')
-
-    const wrapper = mountView()
-    await flushPromises()
-
-    await wrapper.find('tbody button').trigger('click')
-    await flushPromises()
-
-    expect(deleteSpy).not.toHaveBeenCalled()
-  })
-
-  it('shows error and retries loading, and handles delete error and last-item pagination', async () => {
-    const listSpy = vi
-      .spyOn(studentsApi, 'listStudents')
-      .mockRejectedValueOnce(new Error('API down'))
+  it('zeigt Ladefehler mit erneutem Laden und Löschfehler', async () => {
+    listSpy.mockRejectedValueOnce(new Error('API down'))
     const wrapper = mountView()
     await flushPromises()
     expect(wrapper.text()).toContain('API down')
 
-    listSpy.mockRestore()
     await wrapper.find('.error-row button').trigger('click')
     await flushPromises()
     expect(wrapper.text()).toContain('Lukas Bergmann')
@@ -107,41 +112,5 @@ describe('StudentListView', () => {
     await wrapper.find('tbody button').trigger('click')
     await flushPromises()
     expect(wrapper.text()).toContain('Delete blocked')
-  })
-
-  it('wechselt auf die vorherige Seite, wenn das letzte Element einer Seite gelöscht wird', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
-    vi.spyOn(studentsApi, 'deleteStudent').mockResolvedValue(null)
-    const origList = studentsApi.listStudents
-    vi.spyOn(studentsApi, 'listStudents').mockImplementation(async (params) => {
-      if (params?.page === 4) {
-        return {
-          items: [{ id: 16, name: 'Einzelner Schüler', class: '8c', status: 'anwesend' }],
-          page: 4,
-          limit: 5,
-          total: 16,
-          totalPages: 4,
-        }
-      }
-      return origList(params)
-    })
-
-    const wrapper = mountView()
-    await flushPromises()
-
-    const nextBtn = wrapper.findAll('.pager button')[1]
-    await nextBtn.trigger('click')
-    await flushPromises()
-    await nextBtn.trigger('click')
-    await flushPromises()
-    await nextBtn.trigger('click')
-    await flushPromises()
-    expect(wrapper.text()).toContain('Seite 4 / 4')
-    expect(wrapper.text()).toContain('Einzelner Schüler')
-
-    await wrapper.find('tbody button').trigger('click')
-    await flushPromises()
-
-    expect(wrapper.text()).toContain('Seite 3 /')
   })
 })

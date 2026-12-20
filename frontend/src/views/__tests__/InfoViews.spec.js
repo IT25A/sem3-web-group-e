@@ -1,11 +1,8 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import HomeView from '../HomeView.vue'
-import StatsView from '../StatsView.vue'
 import AboutView from '../AboutView.vue'
 import ImprintView from '../ImprintView.vue'
 import NotFoundView from '../NotFoundView.vue'
-import * as studentsApi from '../../api/students'
 import * as healthApi from '../../api/health'
 
 const RouterLinkStub = { template: '<a><slot /></a>' }
@@ -14,56 +11,9 @@ const mountView = (component) =>
 
 afterEach(() => vi.restoreAllMocks())
 
-describe('HomeView', () => {
-  it('zeigt Kennzahlen und zuletzt angelegte Schüler', async () => {
-    const wrapper = mountView(HomeView)
-    await flushPromises()
-    expect(wrapper.get('[data-test="total"]').text()).toBe('19')
-    expect(wrapper.get('[data-test="absent"]').text()).toBe('7')
-    expect(wrapper.text()).toContain('Hans Meyer')
-  })
-
-  it('zeigt Fehlermeldung bei Ladefehler und erlaubt erneutes Laden', async () => {
-    const spy = vi.spyOn(studentsApi, 'getStudentStats').mockRejectedValueOnce(new Error('Down'))
-    const wrapper = mountView(HomeView)
-    await flushPromises()
-    expect(wrapper.text()).toContain('Down')
-
-    spy.mockRestore()
-    await wrapper.find('.error-row button').trigger('click')
-    await flushPromises()
-    expect(wrapper.get('[data-test="total"]').text()).toBe('19')
-  })
-})
-
-describe('StatsView', () => {
-  it('zeigt Schüler pro Klasse, Status-Tabelle und die WebAssembly-Klassenanalyse', async () => {
-    const wrapper = mountView(StatsView)
-    await flushPromises()
-
-    expect(wrapper.findAll('[data-test="class-row"]').length).toBeGreaterThan(0)
-    expect(wrapper.findAll('[data-test="status-row"]')).toHaveLength(4)
-    expect(wrapper.text()).toContain('Balance-Score')
-    expect(wrapper.text()).toContain('63,2 %')
-    expect(wrapper.text()).not.toContain('Monte-Carlo')
-    expect(wrapper.find('#sim-runs').exists()).toBe(false)
-  })
-
-  it('zeigt Fehlerzustand wenn Statistik nicht geladen werden kann und erlaubt Retry', async () => {
-    const spy = vi.spyOn(studentsApi, 'getStudentStats').mockRejectedValueOnce(new Error('Fehler'))
-    const wrapper = mountView(StatsView)
-    await flushPromises()
-    expect(wrapper.text()).toContain('Fehler')
-
-    spy.mockRestore()
-    await wrapper.find('.error-row button').trigger('click')
-    await flushPromises()
-    expect(wrapper.findAll('[data-test="class-row"]').length).toBeGreaterThan(0)
-  })
-})
-
 describe('AboutView', () => {
   it('zeigt den API-Status als online und erkennt offline-Fehler', async () => {
+    vi.spyOn(healthApi, 'getApiHealth').mockResolvedValueOnce({ status: 'ok' })
     const wrapper = mountView(AboutView)
     await flushPromises()
     expect(wrapper.get('[data-test="api-status"]').text()).toBe('online')

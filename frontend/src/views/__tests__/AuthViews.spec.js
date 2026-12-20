@@ -6,6 +6,13 @@ import RegisterView from '../RegisterView.vue'
 import ProfileView from '../ProfileView.vue'
 import { clearSession, isAuthenticated, setSession } from '../../stores/auth'
 import { currentTheme } from '../../stores/theme'
+import * as authApi from '../../api/auth'
+import { ApiError } from '../../api/client'
+
+const teacherSession = {
+  token: 'tok',
+  user: { name: 'Max Mustermann', email: 'lehrer@schule.de', subject: 'Mathe', role: 'Lehrer' },
+}
 
 function makeRouter() {
   return createRouter({
@@ -14,6 +21,7 @@ function makeRouter() {
       { path: '/login', name: 'login', component: LoginView },
       { path: '/register', name: 'register', component: RegisterView },
       { path: '/profile', name: 'profile', component: ProfileView, meta: { requiresAuth: true } },
+      { path: '/', name: 'home', component: { template: '<div />' } },
       { path: '/students', name: 'students', component: { template: '<div />' } },
       { path: '/students/new', name: 'student-new', component: { template: '<div />' } },
     ],
@@ -29,8 +37,16 @@ beforeEach(() => {
 
 afterEach(() => vi.restoreAllMocks())
 
+function mockLogin() {
+  vi.spyOn(authApi, 'login').mockImplementation(async ({ password }) => {
+    if (password !== 'schulkompass123') throw new ApiError(401, 'E-Mail oder Passwort falsch.')
+    return teacherSession
+  })
+}
+
 describe('AuthViews', () => {
   it('meldet mit Demo-Account an, leitet weiter und zeigt Fehler bei falschem Passwort', async () => {
+    mockLogin()
     const router = makeRouter()
     await router.push('/login?redirect=/students/new')
     await router.isReady()
@@ -65,6 +81,7 @@ describe('AuthViews', () => {
   })
 
   it('blockiert externe Redirect-Ziele (Open-Redirect-Schutz)', async () => {
+    mockLogin()
     const router = makeRouter()
     await router.push('/login?redirect=//evil.example')
     await router.isReady()
@@ -74,10 +91,13 @@ describe('AuthViews', () => {
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
-    expect(router.currentRoute.value.path).toBe('/students')
+    expect(router.currentRoute.value.path).toBe('/')
   })
 
   it('validiert alle Registrierungsfelder inkl. Duplikat-Fehler und legt Nutzer an', async () => {
+    vi.spyOn(authApi, 'register')
+      .mockResolvedValueOnce(teacherSession)
+      .mockRejectedValueOnce(new ApiError(409, 'E-Mail bereits registriert.'))
     const router = makeRouter()
     await router.push('/register')
     await router.isReady()
@@ -116,7 +136,7 @@ describe('AuthViews', () => {
     await flushPromises()
 
     expect(isAuthenticated.value).toBe(true)
-    expect(router.currentRoute.value.path).toBe('/students')
+    expect(router.currentRoute.value.path).toBe('/')
 
     clearSession()
     await router.push('/register')

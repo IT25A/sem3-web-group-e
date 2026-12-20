@@ -1,8 +1,9 @@
-import { afterEach, describe, it, expect, vi } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import StudentFormView from '../StudentFormView.vue'
 import * as studentsApi from '../../api/students'
+import { mockGetStudent } from '../../test/fixtures'
 
 async function mountAt(path) {
   const router = createRouter({
@@ -20,6 +21,9 @@ async function mountAt(path) {
   return { wrapper, router }
 }
 
+beforeEach(() => {
+  mockGetStudent()
+})
 afterEach(() => vi.restoreAllMocks())
 
 describe('StudentFormView', () => {

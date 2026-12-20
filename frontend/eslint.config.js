@@ -3,7 +3,6 @@ import globals from 'globals'
 import js from '@eslint/js'
 import pluginVue from 'eslint-plugin-vue'
 import pluginVitest from '@vitest/eslint-plugin'
-import pluginOxlint from 'eslint-plugin-oxlint'
 import skipFormatting from 'eslint-config-prettier/flat'
 
 export default defineConfig([
@@ -28,19 +27,21 @@ export default defineConfig([
   {
     ...pluginVitest.configs.recommended,
     files: ['src/**/__tests__/*'],
+    rules: {
+      ...pluginVitest.configs.recommended.rules,
+      'vitest/expect-expect': ['error', { assertFunctionNames: ['expect', 'expectCall'] }],
+    },
   },
 
   {
     name: 'app/node-scripts',
-    files: ['scripts/**/*.mjs', 'src/test/**/*.js'],
+    files: ['src/test/**/*.js'],
     languageOptions: {
       globals: {
         ...globals.node,
       },
     },
   },
-
-  ...pluginOxlint.buildFromOxlintConfigFile('.oxlintrc.json'),
 
   skipFormatting,
 ])
