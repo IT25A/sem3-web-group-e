@@ -2,13 +2,7 @@
 import { Calendar } from 'vanilla-calendar-pro'
 import 'vanilla-calendar-pro/styles/index.css'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import {
-  APPOINTMENT_KINDS,
-  createAppointment,
-  deleteAppointment,
-  getCalendar,
-  updateAppointment,
-} from '../api/calendar'
+import { createAppointment, deleteAppointment, getCalendar } from '../api/calendar'
 import { listClasses, listClassStudents } from '../api/classes'
 import { formatApiError } from '../api/client'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
@@ -37,7 +31,6 @@ const isStudentView = computed(() => userRole.value === 'Schueler')
 
 const emptyForm = () => ({
   classId: '',
-  kind: APPOINTMENT_KINDS[0],
   studentId: '',
   date: selectedDate.value,
   startTime: '',
@@ -47,7 +40,6 @@ const emptyForm = () => ({
 })
 const form = reactive(emptyForm())
 const formStudents = ref([])
-const editingId = ref(null)
 const saving = ref(false)
 const formError = ref('')
 
@@ -217,32 +209,10 @@ async function studentsOf(classId) {
   }
 }
 
-/** Setzt das Terminformular zurück und verlässt den Bearbeiten-Modus. */
+/** Setzt das Terminformular zurück. */
 function resetForm() {
   Object.assign(form, emptyForm(), { classId: filter.classId || classes.value[0]?.id || '' })
-  editingId.value = null
   formError.value = ''
-}
-
-/**
- * Lädt einen bestehenden Termin zum Bearbeiten ins Formular.
- * @param {import('../api/calendar').CalendarEvent} event Termin aus dem Kalender
- */
-function startEdit(event) {
-  const cls = classes.value.find((c) => c.name === event.className)
-  Object.assign(form, {
-    classId: cls?.id ?? '',
-    kind: event.kind,
-    studentId: event.studentId ?? '',
-    date: event.date,
-    startTime: event.startTime,
-    endTime: event.endTime,
-    title: event.title,
-    note: event.note,
-  })
-  editingId.value = event.appointmentId
-  formError.value = ''
-  document.getElementById('appointment-form')?.scrollIntoView?.({ block: 'center' })
 }
 
 /**
@@ -251,25 +221,19 @@ function startEdit(event) {
  */
 function validateForm() {
   if (!form.classId) return 'Bitte eine Klasse auswählen.'
-  if (form.kind === 'Elternsprechtag' && !form.studentId) return 'Bitte einen Schüler auswählen.'
   if (form.title.trim().length < 2) return 'Titel muss mindestens 2 Zeichen lang sein.'
   if (!form.date) return 'Bitte ein Datum angeben.'
-  if (form.endTime && !form.startTime) return 'Ein Ende braucht auch einen Beginn.'
-  if (form.startTime && form.endTime && form.endTime < form.startTime) {
-    return 'Das Ende darf nicht vor dem Beginn liegen.'
-  }
   return ''
 }
 
-/** Legt einen Termin an (POST) oder speichert Änderungen (PUT). */
+/** Legt einen Termin an: mit Schüler ein Elternsprechtag, ohne Schüler ein Klassentermin. */
 async function onSubmit() {
   formError.value = validateForm()
   if (formError.value) return
   saving.value = true
   const payload = {
     classId: Number(form.classId),
-    kind: form.kind,
-    studentId: form.kind === 'Elternsprechtag' ? Number(form.studentId) : null,
+    studentId: form.studentId ? Number(form.studentId) : null,
     date: form.date,
     startTime: form.startTime,
     endTime: form.endTime,
@@ -277,13 +241,8 @@ async function onSubmit() {
     note: form.note.trim(),
   }
   try {
-    if (editingId.value) {
-      await updateAppointment(editingId.value, payload)
-      showToast('Termin wurde aktualisiert.')
-    } else {
-      await createAppointment(payload)
-      showToast('Termin wurde angelegt.')
-    }
+    await createAppointment(payload)
+    showToast('Termin wurde angelegt.')
     selectedDate.value = payload.date
     resetForm()
     await loadEvents()
@@ -303,7 +262,6 @@ async function onDelete(event) {
   try {
     await deleteAppointment(event.appointmentId)
     showToast('Termin wurde gelöscht.')
-    if (editingId.value === event.appointmentId) resetForm()
     await loadEvents()
   } catch (err) {
     showToast(formatApiError(err, 'Termin konnte nicht gelöscht werden.'), 'error')
@@ -315,7 +273,7 @@ watch(
   async (classId) => {
     filter.studentId = ''
     filterStudents.value = await studentsOf(classId)
-    if (!editingId.value) form.classId = classId || form.classId
+    form.classId = classId || form.classId
     await loadEvents()
   },
 )
@@ -329,12 +287,11 @@ watch(
     const list = await studentsOf(classId)
     if (seq !== formStudentsSeq) return
     formStudents.value = list
-    // Ein beim Bearbeiten gesetzter Schüler bleibt erhalten, solange er zur Klasse gehört.
-    if (!list.some((s) => s.id === form.studentId)) form.studentId = ''
+    form.studentId = ''
   },
 )
 watch(selectedDate, (date) => {
-  if (!editingId.value) form.date = date
+  form.date = date
 })
 watch(currentTheme, (theme) => calendar?.set({ selectedTheme: theme }))
 
@@ -434,7 +391,6 @@ onBeforeUnmount(() => calendar?.destroy())
             </span>
             <span v-if="event.note" class="event-note">{{ event.note }}</span>
             <div v-if="isTeacher && event.appointmentId" class="event-actions">
-              <button type="button" class="btn btn-sm" @click="startEdit(event)">Bearbeiten</button>
               <button type="button" class="btn btn-sm btn-danger" @click="onDelete(event)">
                 Löschen
               </button>
@@ -452,26 +408,20 @@ onBeforeUnmount(() => calendar?.destroy())
       aria-labelledby="form-heading"
       @submit.prevent="onSubmit"
     >
-      <h2 id="form-heading">{{ editingId ? 'Termin bearbeiten' : 'Neuer Termin' }}</h2>
+      <h2 id="form-heading">Neuer Termin</h2>
       <p v-if="formError" class="alert alert-error" role="alert">{{ formError }}</p>
 
       <div class="field-row">
         <div class="field">
           <label for="ap-class">Klasse *</label>
-          <select id="ap-class" v-model="form.classId" :disabled="Boolean(editingId)" required>
+          <select id="ap-class" v-model="form.classId" required>
             <option v-for="c in classes" :key="c.id" :value="c.id">{{ c.name }}</option>
           </select>
         </div>
         <div class="field">
-          <label for="ap-kind">Art *</label>
-          <select id="ap-kind" v-model="form.kind" required>
-            <option v-for="kind in APPOINTMENT_KINDS" :key="kind" :value="kind">{{ kind }}</option>
-          </select>
-        </div>
-        <div v-if="form.kind === 'Elternsprechtag'" class="field">
-          <label for="ap-student">Schüler *</label>
-          <select id="ap-student" v-model="form.studentId" required>
-            <option value="" disabled>Bitte wählen</option>
+          <label for="ap-student">Schüler (leer = Termin für die ganze Klasse)</label>
+          <select id="ap-student" v-model="form.studentId">
+            <option value="">Ganze Klasse</option>
             <option v-for="s in formStudents" :key="s.id" :value="s.id">{{ s.name }}</option>
           </select>
         </div>
@@ -502,10 +452,7 @@ onBeforeUnmount(() => calendar?.destroy())
       </div>
 
       <div class="actions">
-        <button type="submit" class="btn btn-primary" :disabled="saving">
-          {{ editingId ? 'Speichern' : 'Termin anlegen' }}
-        </button>
-        <button v-if="editingId" type="button" class="btn" @click="resetForm">Abbrechen</button>
+        <button type="submit" class="btn btn-primary" :disabled="saving">Termin anlegen</button>
       </div>
     </form>
 

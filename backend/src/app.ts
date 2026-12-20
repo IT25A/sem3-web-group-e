@@ -1,93 +1,49 @@
-import cors from 'cors'
 import express from 'express'
-import { resolve } from 'node:path'
 import type { ErrorRequestHandler, Express } from 'express'
-import { HttpError, notFound } from './errors.ts'
-import { appointmentsRouter } from './routes/appointments.ts'
+import { resolve } from 'node:path'
 import { authRouter } from './routes/auth.ts'
 import { calendarRouter } from './routes/calendar.ts'
 import { classesRouter } from './routes/classes.ts'
 import { lessonsRouter } from './routes/lessons.ts'
 import { studentsRouter } from './routes/students.ts'
-import { createStudentsRepo } from './studentsRepo.ts'
-import type { Db } from './types.ts'
+import { HttpError, fail } from './util.ts'
+import type { Db } from './util.ts'
 
-export interface AppOptions {
-  /** Verzeichnis mit dem gebauten Frontend (`index.html`); wird dann mit SPA-Fallback ausgeliefert. */
-  staticDir?: string
-  /** Erlaubte Browser-Origins (CORS); Standard: Vite-Dev- und Preview-Server. */
-  corsOrigins?: string[]
-  /** Unerwartete Fehler auf der Konsole ausgeben (in Tests aus). */
-  logErrors?: boolean
-}
-
-/**
- * Erzeugt den zentralen Error-Handler, der Fehler in das einheitliche Format
- * `{ "error": { "code", "message", "details" } }` übersetzt.
- * @param logErrors Unerwartete Fehler (HTTP 500) auf der Konsole ausgeben
- * @returns Express-Error-Middleware
- */
-function createErrorHandler(logErrors: boolean): ErrorRequestHandler {
-  return (err, _req, res, _next) => {
-    const send = (status: number, code: string, message: string, details: string[] = []) =>
-      res.status(status).json({ error: { code, message, details } })
-
-    if (err instanceof HttpError) return send(err.status, err.code, err.message, err.details)
-    // Fehler des JSON-Body-Parsers (body-parser) tragen einen `type`.
-    const type = (err as { type?: string } | null)?.type
-    if (type === 'entity.parse.failed') {
-      return send(400, 'INVALID_JSON', 'Der Request-Body ist kein gültiges JSON.')
-    }
-    if (type === 'entity.too.large') return send(413, 'PAYLOAD_TOO_LARGE', 'Request-Body ist zu groß.')
-    if (logErrors) console.error(err)
-    return send(500, 'INTERNAL_ERROR', 'Interner Serverfehler.')
+/** Fehler werden einheitlich als `{ "error": { "message": "…" } }` ausgegeben. */
+const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+  if (err instanceof HttpError) {
+    res.status(err.status).json({ error: { message: err.message } })
+  } else if (err?.type === 'entity.parse.failed') {
+    res.status(400).json({ error: { message: 'Ungültiges JSON.' } })
+  } else {
+    console.error(err)
+    res.status(500).json({ error: { message: 'Interner Serverfehler.' } })
   }
 }
 
 /**
- * Baut die Express-Anwendung (REST-API unter `/api`) auf einer bestehenden Datenbank.
- * @param db Geöffnete Datenbank mit Schema
- * @param options CORS-Origins und Logging
- * @returns Express-App (ohne `listen`, damit sie in Tests ohne festen Port genutzt werden kann)
+ * Baut die Express-App: REST-API unter `/api` und – falls `staticDir` gesetzt ist – das gebaute Frontend.
+ * @param db Geöffnete Datenbank
+ * @param staticDir Ordner mit dem gebauten Frontend (`index.html`), optional
  */
-export function createApp(db: Db, options: AppOptions = {}): Express {
+export function createApp(db: Db, staticDir?: string): Express {
   const app = express()
-  const repo = createStudentsRepo(db)
+  app.use(express.json())
 
-  app.disable('x-powered-by')
-  app.use(
-    cors({
-      origin: options.corsOrigins ?? ['http://localhost:5173', 'http://localhost:4173'],
-      methods: ['GET', 'POST', 'PUT', 'DELETE'],
-      allowedHeaders: ['Content-Type', 'Authorization'],
-      exposedHeaders: ['Location'],
-    }),
-  )
-  app.use(express.json({ limit: '100kb' }))
-
-  app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok' })
-  })
+  app.get('/api/health', (_req, res) => void res.json({ status: 'ok' }))
   app.use('/api/auth', authRouter(db))
-  app.use('/api/students', studentsRouter(db, repo))
-  app.use('/api/classes', classesRouter(db, repo))
+  app.use('/api/students', studentsRouter(db))
+  app.use('/api/classes', classesRouter(db))
   app.use('/api/lessons', lessonsRouter(db))
-  app.use('/api/appointments', appointmentsRouter(db))
-  app.use('/api/calendar', calendarRouter(db))
-  app.use('/api', () => {
-    throw notFound('Endpoint nicht gefunden')
-  })
+  app.use('/api', calendarRouter(db))
+  app.use('/api', () => fail(404, 'Endpoint nicht gefunden.'))
 
-  if (options.staticDir) {
-    const indexFile = resolve(options.staticDir, 'index.html')
-    app.use(express.static(options.staticDir))
-    // SPA-Fallback: Vue-Router-Pfade (z. B. /students/3) liefern index.html.
-    app.use((req, res, next) => {
-      if (req.method !== 'GET' && req.method !== 'HEAD') return next()
-      res.sendFile(indexFile)
-    })
+  if (staticDir) {
+    app.use(express.static(staticDir))
+    // Vue-Router-Pfade wie /students/3 liefern index.html.
+    app.use((req, res, next) => (req.method === 'GET' ? res.sendFile(resolve(staticDir, 'index.html')) : next()))
   }
 
-  app.use(createErrorHandler(options.logErrors ?? false))
+  app.use(errorHandler)
   return app
 }

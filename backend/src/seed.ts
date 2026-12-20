@@ -1,47 +1,18 @@
-import { hashPasswordSync } from './auth.ts'
-import type { Db, Role, StudentStatus } from './types.ts'
+import { hashPassword } from './util.ts'
+import type { Db } from './util.ts'
 
+// Demo-Daten für eine leere Datenbank (entsprechen den Mock-Daten des Frontends).
 const CLASSES = ['7a', '7b', '7c', '8a', '8b', '8c', '9a', '9b', '9c', '10a', '10b', '10c']
 
-type SeedUser = [
-  name: string,
-  email: string,
-  subject: string,
-  role: Role,
-  studentId: number | null,
-  password: string,
-]
-type SeedStudent = [name: string, cls: string, birthdate: string, email: string, status: StudentStatus]
-type SeedEntry = [studentId: number, type: string, date: string, note: string]
-// [Klasse, Schüler-ID (null = ganze Klasse), Art, Datum, Beginn, Ende, Titel, Notiz]
-type SeedAppointment = [
-  cls: string,
-  studentId: number | null,
-  kind: string,
-  date: string,
-  start: string,
-  end: string,
-  title: string,
-  note: string,
-]
-type SeedLesson = [
-  cls: string,
-  subject: string,
-  date: string,
-  period: number,
-  topic: string,
-  homework: string,
-  attendance: [studentId: number, status: StudentStatus, note: string][],
-]
-
-const USERS: SeedUser[] = [
+// [Name, E-Mail, Fach, Rolle, Schüler-ID (nur Schülerkonto), Passwort]
+const USERS = [
   ['Max Mustermann', 'lehrer@schule.de', 'Mathematik', 'Lehrer', null, 'schulkompass123'],
   ['Erika Mustermann', 'sekretariat@schule.de', '', 'Sekretariat', null, 'schulkompass321'],
   ['Hans Meyer', 'schueler@schule.de', '', 'Schueler', 19, 'schulkompass'],
 ]
 
-// Identisch zu den Mock-Daten des Frontends (frontend/src/api/students.js), IDs 1–18 in dieser Reihenfolge.
-const STUDENTS: SeedStudent[] = [
+// [Name, Klasse, Geburtsdatum, E-Mail, Status]; IDs ergeben sich aus der Reihenfolge (1–19)
+const STUDENTS = [
   ['Lukas Bergmann', '7c', '2013-03-12', 'lukas.bergmann@schule.de', 'anwesend'],
   ['Emilia Richter', '10a', '2010-07-01', 'emilia.richter@schule.de', 'anwesend'],
   ['Jonas Krause', '8b', '2012-11-23', 'jonas.krause@schule.de', 'entschuldigt'],
@@ -63,23 +34,26 @@ const STUDENTS: SeedStudent[] = [
   ['Hans Meyer', '10a', '2010-09-09', 'schueler@schule.de', 'anwesend'],
 ]
 
-const ENTRIES: SeedEntry[] = [
+// [Schüler-ID, Typ, Datum, Notiz]
+const ENTRIES = [
   [1, 'Bemerkung', '2026-12-10', 'Referat sehr gut gehalten'],
   [1, 'Note', '2026-12-12', 'Mathe-Test: 2+'],
   [2, 'Fehlzeit', '2026-12-11', '1. Stunde entschuldigt'],
 ]
 
-const APPOINTMENTS: SeedAppointment[] = [
-  ['10a', 2, 'Elternsprechtag', '2027-01-14', '16:00', '16:20', 'Elternsprechtag Emilia Richter', 'Versetzung, Praktikum'],
-  ['10a', 19, 'Elternsprechtag', '2027-01-14', '16:20', '16:40', 'Elternsprechtag Hans Meyer', 'Fehlzeiten im Dezember'],
-  ['10a', 8, 'Elternsprechtag', '2027-01-14', '16:40', '17:00', 'Elternsprechtag Anna Müller', ''],
-  ['10a', null, 'Klassentermin', '2027-01-21', '08:00', '', 'Klassenarbeit Mathematik', 'Quadratische Funktionen'],
-  ['10a', null, 'Klassentermin', '2026-12-22', '10:00', '11:30', 'Weihnachtsfeier der Klasse', 'Raum 204'],
-  ['7c', 1, 'Elternsprechtag', '2027-01-14', '17:00', '17:20', 'Elternsprechtag Lukas Bergmann', ''],
-  ['7c', null, 'Klassentermin', '2027-01-28', '', '', 'Wandertag', 'Treffpunkt Schulhof'],
+// [Klasse, Schüler-ID (null = ganze Klasse), Datum, Beginn, Ende, Titel, Notiz]
+const APPOINTMENTS = [
+  ['10a', 2, '2027-01-14', '16:00', '16:20', 'Elternsprechtag Emilia Richter', 'Versetzung, Praktikum'],
+  ['10a', 19, '2027-01-14', '16:20', '16:40', 'Elternsprechtag Hans Meyer', 'Fehlzeiten im Dezember'],
+  ['10a', 8, '2027-01-14', '16:40', '17:00', 'Elternsprechtag Anna Müller', ''],
+  ['10a', null, '2027-01-21', '08:00', '', 'Klassenarbeit Mathematik', 'Quadratische Funktionen'],
+  ['10a', null, '2026-12-22', '10:00', '11:30', 'Weihnachtsfeier der Klasse', 'Raum 204'],
+  ['7c', 1, '2027-01-14', '17:00', '17:20', 'Elternsprechtag Lukas Bergmann', ''],
+  ['7c', null, '2027-01-28', '', '', 'Wandertag', 'Treffpunkt Schulhof'],
 ]
 
-const LESSONS: SeedLesson[] = [
+// [Klasse, Fach, Datum, Stunde, Thema, Hausaufgabe, [[Schüler-ID, Status, Notiz], …]]
+const LESSONS = [
   ['10a', 'Mathematik', '2026-12-11', 1, 'Quadratische Funktionen', 'AB S. 45, Nr. 1–3',
     [[2, 'entschuldigt', '1. Stunde entschuldigt'], [8, 'anwesend', ''], [10, 'anwesend', ''], [19, 'krank', 'Grippe']]],
   ['10a', 'Deutsch', '2026-12-11', 2, 'Erörterung: Aufbau und Argumente', '',
@@ -93,61 +67,40 @@ const LESSONS: SeedLesson[] = [
 ]
 
 /**
- * Befüllt eine leere Datenbank mit den Demo-Daten (Klassen, Konten, Schüler, Einträge, Stunden).
- * Bestehende Daten werden nie überschrieben: Ist bereits eine Klasse oder ein Konto vorhanden, passiert nichts.
- * @param db Datenbank mit angelegtem Schema
+ * Füllt eine leere Datenbank mit Demo-Daten. Enthält sie schon Klassen, passiert nichts.
  * @returns `true`, wenn Daten eingefügt wurden
  */
 export function seedIfEmpty(db: Db): boolean {
-  const { n } = db
-    .prepare('SELECT (SELECT COUNT(*) FROM classes) + (SELECT COUNT(*) FROM users) AS n')
-    .get() as { n: number }
-  if (n > 0) return false
-
-  const findClass = db.prepare('SELECT id FROM classes WHERE name = ?')
-  const classId = (name: string) => (findClass.get(name) as { id: number }).id
-  const insertClass = db.prepare('INSERT INTO classes (name) VALUES (?)')
-  const insertUser = db.prepare(
-    'INSERT INTO users (name, email, subject, role, class_id, student_id, password_hash) VALUES (?, ?, ?, ?, ?, ?, ?)',
-  )
-  const insertStudent = db.prepare(
-    'INSERT INTO students (name, class_id, birthdate, email, status) VALUES (?, ?, ?, ?, ?)',
-  )
-  const insertEntry = db.prepare(
-    'INSERT INTO entries (student_id, type, date, note) VALUES (?, ?, ?, ?)',
-  )
-  const insertLesson = db.prepare(
-    `INSERT INTO lessons (class_id, teacher_id, subject, date, period, topic, homework)
-     VALUES (?, 1, ?, ?, ?, ?, ?)`,
-  )
-  const insertAttendance = db.prepare(
-    'INSERT INTO attendance (lesson_id, student_id, status, note) VALUES (?, ?, ?, ?)',
-  )
-
-  const insertAppointment = db.prepare(
-    `INSERT INTO appointments (class_id, student_id, teacher_id, kind, date, start_time, end_time, title, note)
-     VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)`,
-  )
-  const studentClassId = db.prepare('SELECT class_id AS id FROM students WHERE id = ?')
+  if ((db.prepare('SELECT COUNT(*) AS n FROM classes').get() as { n: number }).n > 0) return false
 
   db.transaction(() => {
-    for (const name of CLASSES) insertClass.run(name)
+    const classId = new Map<string, number | bigint>()
+    for (const name of CLASSES) classId.set(name, db.prepare('INSERT INTO classes (name) VALUES (?)').run(name).lastInsertRowid)
+
     for (const [name, cls, birthdate, email, status] of STUDENTS) {
-      insertStudent.run(name, classId(cls), birthdate, email, status)
+      db.prepare('INSERT INTO students (name, class_id, birthdate, email, status) VALUES (?, ?, ?, ?, ?)').run(
+        name, classId.get(cls as string), birthdate, email, status,
+      )
     }
     for (const [name, email, subject, role, studentId, password] of USERS) {
-      const cls = studentId ? (studentClassId.get(studentId) as { id: number }).id : null
-      insertUser.run(name, email, subject, role, cls, studentId, hashPasswordSync(password))
+      db.prepare('INSERT INTO users (name, email, subject, role, student_id, password_hash) VALUES (?, ?, ?, ?, ?, ?)').run(
+        name, email, subject, role, studentId, hashPassword(password as string),
+      )
     }
-    for (const [studentId, type, date, note] of ENTRIES) insertEntry.run(studentId, type, date, note)
-    for (const [cls, studentId, kind, date, start, end, title, note] of APPOINTMENTS) {
-      insertAppointment.run(classId(cls), studentId, kind, date, start, end, title, note)
+    for (const entry of ENTRIES) {
+      db.prepare('INSERT INTO entries (student_id, type, date, note) VALUES (?, ?, ?, ?)').run(...entry)
+    }
+    for (const [cls, studentId, ...rest] of APPOINTMENTS) {
+      db.prepare(
+        'INSERT INTO appointments (class_id, student_id, teacher_id, date, start_time, end_time, title, note) VALUES (?, ?, 1, ?, ?, ?, ?, ?)',
+      ).run(classId.get(cls as string), studentId, ...rest)
     }
     for (const [cls, subject, date, period, topic, homework, attendance] of LESSONS) {
-      const lessonId = insertLesson.run(classId(cls), subject, date, period, topic, homework)
-        .lastInsertRowid
-      for (const [studentId, status, note] of attendance) {
-        insertAttendance.run(lessonId, studentId, status, note)
+      const { lastInsertRowid } = db
+        .prepare('INSERT INTO lessons (class_id, teacher_id, subject, date, period, topic, homework) VALUES (?, 1, ?, ?, ?, ?, ?)')
+        .run(classId.get(cls as string), subject, date, period, topic, homework)
+      for (const row of attendance as unknown[][]) {
+        db.prepare('INSERT INTO attendance (lesson_id, student_id, status, note) VALUES (?, ?, ?, ?)').run(lastInsertRowid, ...row)
       }
     }
   })()

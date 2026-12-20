@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { listClasses } from '../../api/classes'
-import { getLesson } from '../../api/lessons'
+import { createAppointment, deleteAppointment, getCalendar } from '../../api/calendar'
+import { addClassStudent, createClass, listClasses, listClassStudents } from '../../api/classes'
+import {
+  createLesson,
+  getLesson,
+  listLessons,
+  setAttendance,
+  updateLesson,
+} from '../../api/lessons'
 import { clearSession, setSession } from '../../stores/auth'
 import { currentTheme } from '../../stores/theme'
 import { toasts } from '../../stores/toast'
@@ -12,7 +19,6 @@ const calendarStub = vi.hoisted(() => ({ instance: null }))
 vi.mock('vanilla-calendar-pro', () => ({
   Calendar: class {
     constructor(el, options) {
-      this.el = el
       this.options = options
       this.context = { selectedMonth: 11, selectedYear: 2026, selectedDates: [] }
       this.destroyed = false
@@ -29,6 +35,9 @@ vi.mock('vanilla-calendar-pro', () => ({
   },
 }))
 vi.mock('vanilla-calendar-pro/styles/index.css', () => ({}))
+vi.mock('../../api/calendar')
+vi.mock('../../api/classes')
+vi.mock('../../api/lessons')
 
 const { default: CalendarView } = await import('../CalendarView.vue')
 const { default: ClassesView } = await import('../ClassesView.vue')
@@ -36,22 +45,45 @@ const { default: ClassbookView } = await import('../ClassbookView.vue')
 
 const RouterLink = { props: ['to'], template: '<a :href="to"><slot /></a>' }
 const mountView = (view) => mount(view, { global: { stubs: { RouterLink } } })
+const login = (role) =>
+  setSession({ user: { name: 'Test', email: 't@schule.de', subject: '', role }, token: 't' })
 
-const teacher = {
-  name: 'Max Mustermann',
-  email: 'lehrer@schule.de',
-  subject: 'Mathe',
-  role: 'Lehrer',
+const classes = [
+  { id: 10, name: '10a', studentCount: 2 },
+  { id: 3, name: '7c', studentCount: 0 },
+]
+const pupils = [
+  { id: 2, name: 'Emilia Richter', class: '10a', birthdate: '2010-07-01', status: 'anwesend' },
+  { id: 19, name: 'Hans Meyer', class: '10a', birthdate: '2010-09-09', status: 'krank' },
+]
+const absence = {
+  id: 'absence-19-2026-12-11',
+  type: 'absence',
+  kind: 'Fehlzeit',
+  date: '2026-12-11',
+  startTime: '',
+  endTime: '',
+  title: 'Hans Meyer: krank (Std. 1, 2)',
+  note: 'Grippe',
+  className: '10a',
+  studentId: 19,
+  studentName: 'Hans Meyer',
+  status: 'krank',
+  appointmentId: null,
 }
-const secretary = {
-  name: 'Erika',
-  email: 'sekretariat@schule.de',
-  subject: '',
-  role: 'Sekretariat',
+const meeting = {
+  ...absence,
+  id: 'appointment-4',
+  type: 'appointment',
+  kind: 'Elternsprechtag',
+  date: '2026-12-22',
+  startTime: '16:00',
+  endTime: '16:20',
+  title: 'Elternsprechtag Hans',
+  note: '',
+  status: null,
+  appointmentId: 4,
 }
-const pupil = { name: 'Hans Meyer', email: 'schueler@schule.de', subject: '', role: 'Schueler' }
-const login = (user) => setSession({ user, token: `tok-${user.role}` })
-const classIdOf = async (name) => (await listClasses()).find((c) => c.name === name).id
 
 beforeEach(() => {
   localStorage.clear()
@@ -60,296 +92,215 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(2026, 11, 20, 12, 0))
   vi.spyOn(window, 'confirm').mockReturnValue(true)
+  vi.mocked(listClasses).mockResolvedValue(classes)
+  vi.mocked(listClassStudents).mockResolvedValue({ items: pupils, total: 2 })
+  vi.mocked(getCalendar).mockResolvedValue({ events: [absence, meeting] })
+  vi.mocked(createAppointment).mockResolvedValue({})
+  vi.mocked(deleteAppointment).mockResolvedValue(null)
 })
 
 afterEach(() => {
   vi.useRealTimers()
   vi.restoreAllMocks()
+  vi.clearAllMocks()
 })
 
-describe('CalendarView (Lehrkraft)', () => {
-  it('zeigt die Einträge des Monats und die Einträge des gewählten Tages', async () => {
-    login(teacher)
+describe('CalendarView', () => {
+  it('lädt den Monat samt Randtagen und zeigt Tages- und Monatsliste', async () => {
+    login('Lehrer')
     const wrapper = mountView(CalendarView)
     await flushPromises()
 
-    expect(wrapper.findAll('[data-test="month-event"]')).toHaveLength(7)
-    expect(wrapper.get('[data-test="day-empty"]').text()).toContain('Keine Einträge')
+    expect(getCalendar).toHaveBeenLastCalledWith({
+      classId: '',
+      studentId: '',
+      from: '2026-11-24',
+      to: '2027-01-07',
+    })
+    expect(wrapper.findAll('[data-test="month-event"]')).toHaveLength(2)
+    expect(wrapper.get('[data-test="day-empty"]').exists()).toBe(true)
 
     const cal = calendarStub.instance
     cal.context.selectedDates = ['2026-12-11']
     cal.options.onClickDate(cal)
     await flushPromises()
-    const titles = wrapper.findAll('[data-test="day-event"] strong').map((s) => s.text())
-    expect(titles).toEqual([
-      'Hans Meyer: krank (Std. 1, 2)',
-      'Emilia Richter: entschuldigt (Std. 1)',
-    ])
+    expect(wrapper.get('[data-test="day-event"]').text()).toContain('Hans Meyer: krank')
     expect(wrapper.get('#ap-date').element.value).toBe('2026-12-11')
   })
 
-  it('lädt beim Monatswechsel neu und ignoriert unveränderte Monate', async () => {
-    login(teacher)
-    const wrapper = mountView(CalendarView)
-    await flushPromises()
-    const cal = calendarStub.instance
-
-    cal.options.onClickArrow(cal)
-    await flushPromises()
-    expect(wrapper.get('#month-heading').text()).toContain('Dezember 2026')
-
-    Object.assign(cal.context, { selectedMonth: 0, selectedYear: 2027 })
-    cal.options.onClickMonth(cal)
-    await flushPromises()
-    expect(wrapper.get('#month-heading').text()).toContain('Januar 2027')
-    expect(wrapper.findAll('[data-test="month-event"]')).toHaveLength(6)
-  })
-
-  it('markiert Tage mit Punkten und Screenreader-Beschriftung', async () => {
-    login(teacher)
+  it('lädt beim Monatswechsel neu', async () => {
+    login('Lehrer')
     mountView(CalendarView)
     await flushPromises()
     const cal = calendarStub.instance
 
-    const day = document.createElement('div')
-    day.dataset.vcDate = '2026-12-11'
-    day.innerHTML = '<button aria-label="11. Dezember 2026">11</button>'
-    cal.options.onCreateDateEls(cal, day)
-    expect(day.querySelectorAll('.cal-dot--absence')).toHaveLength(1)
-    expect(day.querySelector('button').getAttribute('aria-label')).toBe('11.12.2026: 2 Fehltage')
+    cal.options.onClickArrow(cal) // gleicher Monat: kein neuer Aufruf
+    expect(getCalendar).toHaveBeenCalledTimes(1)
+    Object.assign(cal.context, { selectedMonth: 0, selectedYear: 2027 })
+    cal.options.onClickMonth(cal)
+    await flushPromises()
+    expect(getCalendar).toHaveBeenLastCalledWith(expect.objectContaining({ from: '2026-12-25' }))
+  })
 
-    const empty = document.createElement('div')
-    empty.dataset.vcDate = '2026-12-13'
-    empty.innerHTML = '<button aria-label="13. Dezember 2026">13</button>'
-    cal.options.onCreateDateEls(cal, empty)
+  it('markiert Tage mit Punkten und Screenreader-Beschriftung', async () => {
+    login('Lehrer')
+    mountView(CalendarView)
+    await flushPromises()
+    const cal = calendarStub.instance
+    const dayEl = (iso, label) => {
+      const el = document.createElement('div')
+      el.dataset.vcDate = iso
+      el.innerHTML = `<button aria-label="${label}">x</button>`
+      cal.options.onCreateDateEls(cal, el)
+      return el
+    }
+
+    const marked = dayEl('2026-12-11', '11. Dezember 2026')
+    expect(marked.querySelectorAll('.cal-dot--absence')).toHaveLength(1)
+    expect(marked.querySelector('button').getAttribute('aria-label')).toBe('11.12.2026: 1 Fehltag')
+    const empty = dayEl('2026-12-13', '13. Dezember 2026')
     expect(empty.querySelector('.cal-dots')).toBeNull()
-    expect(empty.querySelector('button').getAttribute('aria-label')).toBe('13. Dezember 2026')
   })
 
   it('filtert nach Klasse und Schüler', async () => {
-    login(teacher)
+    login('Lehrer')
     const wrapper = mountView(CalendarView)
     await flushPromises()
 
-    await wrapper.get('#cal-class').setValue(await classIdOf('10a'))
+    await wrapper.get('#cal-class').setValue(10)
     await flushPromises()
-    const rows = wrapper.findAll('[data-test="month-event"]').map((r) => r.text())
-    expect(rows).toHaveLength(3)
-    expect(rows.every((r) => r.includes('10a'))).toBe(true)
-
-    const options = wrapper.findAll('#cal-student option').map((o) => o.text())
-    expect(options).toContain('Hans Meyer')
-    await wrapper
-      .get('#cal-student')
-      .setValue(
-        wrapper.findAll('#cal-student option').find((o) => o.text() === 'Hans Meyer').element.value,
-      )
+    expect(listClassStudents).toHaveBeenCalledWith(10, { limit: 100 })
+    await wrapper.get('#cal-student').setValue(19)
     await flushPromises()
-    expect(
-      wrapper
-        .findAll('[data-test="month-event"]')
-        .map((r) => r.text())
-        .join(),
-    ).toContain('Hans Meyer')
-    expect(wrapper.findAll('[data-test="month-event"]')).toHaveLength(2)
+    expect(getCalendar).toHaveBeenLastCalledWith(
+      expect.objectContaining({ classId: 10, studentId: 19 }),
+    )
   })
 
-  it('legt Klassentermine und Elternsprechtage an, bearbeitet und löscht sie', async () => {
-    login(teacher)
+  it('legt Elternsprechtage (mit Schüler) und Klassentermine (ohne) an', async () => {
+    login('Lehrer')
     const wrapper = mountView(CalendarView)
     await flushPromises()
-    const tenA = await classIdOf('10a')
 
-    // Validierung: Elternsprechtag ohne Schüler
-    await wrapper.get('#ap-class').setValue(tenA)
+    await wrapper.get('#appointment-form').trigger('submit')
+    expect(wrapper.get('#appointment-form [role="alert"]').text()).toContain('Titel')
+
+    await wrapper.get('#ap-class').setValue(10)
     await flushPromises()
+    await wrapper.get('#ap-student').setValue(19)
     await wrapper.get('#ap-title').setValue('Gespräch')
-    await wrapper.get('#appointment-form').trigger('submit')
-    expect(wrapper.get('#appointment-form [role="alert"]').text()).toContain('Schüler')
-
-    // Elternsprechtag anlegen
-    const student = wrapper.findAll('#ap-student option').find((o) => o.text() === 'Anna Müller')
-    await wrapper.get('#ap-student').setValue(student.element.value)
     await wrapper.get('#ap-start').setValue('15:00')
-    await wrapper.get('#ap-end').setValue('15:20')
     await wrapper.get('#appointment-form').trigger('submit')
     await flushPromises()
+    expect(createAppointment).toHaveBeenLastCalledWith({
+      classId: 10,
+      studentId: 19,
+      date: '2026-12-20',
+      startTime: '15:00',
+      endTime: '',
+      title: 'Gespräch',
+      note: '',
+    })
     expect(toasts.value.at(-1).message).toBe('Termin wurde angelegt.')
-    const created = wrapper
-      .findAll('[data-test="day-event"]')
-      .find((e) => e.text().includes('Gespräch'))
-    expect(created.text()).toContain('15:00–15:20 Uhr')
-    expect(created.text()).toContain('Anna Müller')
 
-    // Bearbeiten: Schüler bleibt erhalten
-    await created
-      .findAll('button')
-      .find((b) => b.text() === 'Bearbeiten')
-      .trigger('click')
-    await flushPromises()
-    expect(wrapper.get('#form-heading').text()).toBe('Termin bearbeiten')
-    expect(wrapper.get('#ap-student').element.selectedOptions[0].textContent).toBe('Anna Müller')
-    await wrapper.get('#ap-title').setValue('Gespräch verschoben')
-    await wrapper.get('#ap-end').setValue('14:00')
-    await wrapper.get('#appointment-form').trigger('submit')
-    expect(wrapper.get('#appointment-form [role="alert"]').text()).toContain('Ende')
-    await wrapper.get('#ap-end').setValue('15:50')
+    await wrapper.get('#ap-title').setValue('Ausflug')
     await wrapper.get('#appointment-form').trigger('submit')
     await flushPromises()
-    expect(toasts.value.at(-1).message).toBe('Termin wurde aktualisiert.')
-    expect(wrapper.text()).toContain('Gespräch verschoben')
-
-    // Löschen
-    const edited = wrapper
-      .findAll('[data-test="day-event"]')
-      .find((e) => e.text().includes('verschoben'))
-    await edited
-      .findAll('button')
-      .find((b) => b.text() === 'Löschen')
-      .trigger('click')
-    await flushPromises()
-    expect(toasts.value.at(-1).message).toBe('Termin wurde gelöscht.')
-    expect(wrapper.text()).not.toContain('Gespräch verschoben')
+    expect(createAppointment).toHaveBeenLastCalledWith(
+      expect.objectContaining({ studentId: null, title: 'Ausflug' }),
+    )
   })
 
-  it('legt einen Klassentermin ohne Schüler an und kann die Bearbeitung abbrechen', async () => {
-    login(teacher)
+  it('zeigt einen Serverfehler beim Anlegen und löscht Termine', async () => {
+    login('Lehrer')
     const wrapper = mountView(CalendarView)
     await flushPromises()
-    await wrapper.get('#ap-class').setValue(await classIdOf('7c'))
-    await wrapper.get('#ap-kind').setValue('Klassentermin')
-    expect(wrapper.find('#ap-student').exists()).toBe(false)
-    await wrapper.get('#ap-title').setValue('Wandertag')
+    vi.mocked(createAppointment).mockRejectedValueOnce(new Error('Kaputt'))
+    await wrapper.get('#ap-title').setValue('Ausflug')
     await wrapper.get('#appointment-form').trigger('submit')
     await flushPromises()
-    expect(wrapper.get('[data-test="day-event"]').text()).toContain('Wandertag')
+    expect(wrapper.get('#appointment-form [role="alert"]').text()).toContain('Kaputt')
 
-    await wrapper.get('[data-test="day-event"] .btn:not(.btn-danger)').trigger('click')
-    await wrapper
-      .findAll('#appointment-form button')
-      .find((b) => b.text() === 'Abbrechen')
-      .trigger('click')
-    expect(wrapper.get('#form-heading').text()).toBe('Neuer Termin')
-  })
-
-  it('folgt dem Farbschema und räumt den Kalender beim Verlassen auf', async () => {
-    login(teacher)
-    const wrapper = mountView(CalendarView)
-    await flushPromises()
     const cal = calendarStub.instance
-    expect(cal.options.selectedTheme).toBe(currentTheme.value)
+    cal.context.selectedDates = ['2026-12-22']
+    cal.options.onClickDate(cal)
+    await flushPromises()
+    await wrapper.get('[data-test="day-event"] .btn-danger').trigger('click')
+    await flushPromises()
+    expect(deleteAppointment).toHaveBeenCalledWith(4)
+    expect(toasts.value.at(-1).message).toBe('Termin wurde gelöscht.')
+  })
 
+  it('zeigt Schülern weder Filter noch Formular und Sekretariat nur Filter', async () => {
+    login('Schueler')
+    const pupilView = mountView(CalendarView)
+    await flushPromises()
+    expect(pupilView.find('#cal-class').exists()).toBe(false)
+    expect(pupilView.find('#appointment-form').exists()).toBe(false)
+    expect(listClasses).not.toHaveBeenCalled()
+    pupilView.unmount()
+
+    login('Sekretariat')
+    const office = mountView(CalendarView)
+    await flushPromises()
+    expect(office.find('#cal-class').exists()).toBe(true)
+    expect(office.find('#appointment-form').exists()).toBe(false)
+  })
+
+  it('zeigt Fehler mit Retry, folgt dem Farbschema und räumt auf', async () => {
+    login('Lehrer')
+    vi.mocked(getCalendar).mockRejectedValueOnce(new Error('Offline'))
+    const wrapper = mountView(CalendarView)
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toContain('Offline')
+    await wrapper.get('[role="alert"] button').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+
+    const cal = calendarStub.instance
     currentTheme.value = currentTheme.value === 'dark' ? 'light' : 'dark'
     await flushPromises()
     expect(cal.themes).toEqual([currentTheme.value])
-
     wrapper.unmount()
     expect(cal.destroyed).toBe(true)
   })
 })
 
-describe('CalendarView (Schüler & Sekretariat)', () => {
-  it('zeigt Schülern keine Filter und kein Terminformular, nur eigene Einträge', async () => {
-    login(pupil)
-    const wrapper = mountView(CalendarView)
-    await flushPromises()
-
-    expect(wrapper.get('[data-test="calendar-subtitle"]').text()).toContain('deine')
-    expect(wrapper.find('#cal-class').exists()).toBe(false)
-    expect(wrapper.find('#appointment-form').exists()).toBe(false)
-    const rows = wrapper.findAll('[data-test="month-event"]').map((r) => r.text())
-    expect(rows).toHaveLength(2)
-    expect(rows.join()).toContain('Hans Meyer')
-    expect(rows.join()).not.toContain('Emilia')
-  })
-
-  it('erlaubt dem Sekretariat Filter, aber kein Anlegen oder Löschen', async () => {
-    login(secretary)
-    const wrapper = mountView(CalendarView)
-    await flushPromises()
-    expect(wrapper.find('#cal-class').exists()).toBe(true)
-    expect(wrapper.find('#appointment-form').exists()).toBe(false)
-  })
-
-  it('zeigt einen Fehler mit Retry, wenn der Kalender nicht geladen werden kann', async () => {
-    const wrapper = mountView(CalendarView)
-    await flushPromises()
-    expect(wrapper.get('[role="alert"]').text()).toContain('angemeldet')
-
-    login(teacher)
-    await wrapper.get('[role="alert"] button').trigger('click')
-    await flushPromises()
-    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
-    expect(wrapper.findAll('[data-test="month-event"]').length).toBeGreaterThan(0)
-  })
-})
-
 describe('ClassesView', () => {
-  it('bietet das Löschen nur für leere Klassen an', async () => {
-    login(teacher)
-    const wrapper = mountView(ClassesView)
-    await flushPromises()
-    const select = async (name) => {
-      await wrapper
-        .findAll('[data-test="class-btn"]')
-        .find((b) => b.text().startsWith(name))
-        .trigger('click')
-      await flushPromises()
-    }
-
-    await select('10a')
-    expect(wrapper.find('.delete-class').exists()).toBe(false)
-
-    await wrapper.get('#class-name').setValue('9x')
-    await wrapper.get('.inline-form').trigger('submit')
-    await flushPromises()
-    await wrapper.get('.delete-class').trigger('click')
-    await flushPromises()
-    expect(toasts.value.at(-1).message).toBe('Klasse 9x wurde gelöscht.')
-    expect(wrapper.findAll('[data-test="class-btn"]').some((b) => b.text().startsWith('9x'))).toBe(
-      false,
-    )
-    expect(wrapper.text()).toContain('Wähle links eine Klasse aus')
-  })
-
   it('listet Klassen und zeigt nach Auswahl die Schüler', async () => {
     const wrapper = mountView(ClassesView)
     await flushPromises()
-    expect(wrapper.findAll('[data-test="class-btn"]').length).toBeGreaterThanOrEqual(12)
+    expect(wrapper.findAll('[data-test="class-btn"]')).toHaveLength(2)
     expect(wrapper.find('#class-name').exists()).toBe(false)
 
-    const tenA = wrapper.findAll('[data-test="class-btn"]').find((b) => b.text().startsWith('10a'))
-    await tenA.trigger('click')
+    await wrapper.findAll('[data-test="class-btn"]')[0].trigger('click')
     await flushPromises()
-    expect(wrapper.findAll('[data-test="class-student"]').length).toBeGreaterThanOrEqual(4)
+    expect(wrapper.findAll('[data-test="class-student"]')).toHaveLength(2)
     expect(wrapper.text()).toContain('Hans Meyer')
   })
 
-  it('legt als Lehrkraft Klassen und Schüler an und validiert die Eingaben', async () => {
-    login(teacher)
+  it('legt Klassen und Schüler an und zeigt Fehler', async () => {
+    login('Lehrer')
+    vi.mocked(createClass).mockResolvedValue({ id: 11, name: '8d', studentCount: 0 })
+    vi.mocked(listClasses).mockResolvedValue([...classes, { id: 11, name: '8d', studentCount: 0 }])
+    vi.mocked(addClassStudent).mockResolvedValue({ name: 'Neu Hinzu' })
     const wrapper = mountView(ClassesView)
     await flushPromises()
 
     await wrapper.get('#class-name').setValue('Klasse')
     await wrapper.get('.inline-form').trigger('submit')
+    expect(createClass).not.toHaveBeenCalled()
     expect(wrapper.get('.inline-form [role="alert"]').text()).toContain('Jahrgang')
 
     await wrapper.get('#class-name').setValue('8d')
     await wrapper.get('.inline-form').trigger('submit')
     await flushPromises()
+    expect(createClass).toHaveBeenCalledWith('8d')
     expect(toasts.value.at(-1).message).toBe('Klasse 8d wurde angelegt.')
-    expect(wrapper.get('[data-test="no-students"]').text()).toContain('noch keine Schüler')
-
-    await wrapper.get('#class-name').setValue('8d')
-    await wrapper.get('.inline-form').trigger('submit')
-    await flushPromises()
-    expect(wrapper.get('.inline-form [role="alert"]').text()).toContain('existiert bereits')
 
     await wrapper.get('.student-form').trigger('submit')
     expect(wrapper.get('.student-form [role="alert"]').text()).toContain('Name')
     await wrapper.get('#cs-name').setValue('Neu Hinzu')
-    await wrapper.get('.student-form').trigger('submit')
-    expect(wrapper.get('.student-form [role="alert"]').text()).toContain('Geburtsdatum')
     await wrapper.get('#cs-birthdate').setValue('2012-02-02')
     await wrapper.get('#cs-email').setValue('kaputt')
     await wrapper.get('.student-form').trigger('submit')
@@ -357,77 +308,93 @@ describe('ClassesView', () => {
     await wrapper.get('#cs-email').setValue('neu@schule.de')
     await wrapper.get('.student-form').trigger('submit')
     await flushPromises()
-    expect(toasts.value.at(-1).message).toContain('Neu Hinzu wurde zu 8d hinzugefügt')
-    expect(wrapper.findAll('[data-test="class-student"]')).toHaveLength(1)
-    expect(wrapper.text()).toContain('1 Schüler')
+    expect(addClassStudent).toHaveBeenCalledWith(11, {
+      name: 'Neu Hinzu',
+      birthdate: '2012-02-02',
+      email: 'neu@schule.de',
+    })
   })
 })
 
 describe('ClassbookView', () => {
-  it('zeigt die Stunden der ersten Klasse (10a) und filtert nach Datum', async () => {
+  const lesson = {
+    id: 1,
+    classId: 10,
+    className: '10a',
+    teacher: 'Max',
+    subject: 'Mathematik',
+    date: '2026-12-11',
+    period: 1,
+    topic: 'Funktionen',
+    homework: '',
+  }
+
+  beforeEach(() => {
+    vi.mocked(listLessons).mockResolvedValue([lesson])
+    vi.mocked(getLesson).mockResolvedValue({
+      ...lesson,
+      attendance: [
+        { studentId: 2, studentName: 'Emilia Richter', status: null, note: '' },
+        { studentId: 19, studentName: 'Hans Meyer', status: 'krank', note: 'Grippe' },
+      ],
+    })
+    vi.mocked(setAttendance).mockResolvedValue({})
+    vi.mocked(createLesson).mockResolvedValue({})
+    vi.mocked(updateLesson).mockResolvedValue({})
+  })
+
+  it('zeigt die Stunden der ersten Klasse und filtert nach Datum', async () => {
     const wrapper = mountView(ClassbookView)
     await flushPromises()
-    expect(wrapper.findAll('[data-test="lesson-row"]')).toHaveLength(2)
+    expect(listLessons).toHaveBeenLastCalledWith({ classId: 10, date: '' })
+    expect(wrapper.findAll('[data-test="lesson-row"]')).toHaveLength(1)
     expect(wrapper.find('#lesson-form').exists()).toBe(false)
 
+    vi.mocked(listLessons).mockResolvedValue([])
     await wrapper.get('#cb-date').setValue('2020-01-01')
     await flushPromises()
     expect(wrapper.get('[data-test="no-lessons"]').text()).toContain('01.01.2020')
-
-    await wrapper.get('#cb-class').setValue(await classIdOf('9a'))
-    await wrapper.get('#cb-date').setValue('')
-    await flushPromises()
-    expect(wrapper.findAll('[data-test="lesson-row"]')).toHaveLength(1)
-    expect(wrapper.text()).toContain('Industrialisierung')
   })
 
   it('zeigt Schülern die Anwesenheit schreibgeschützt', async () => {
-    login(pupil)
+    login('Schueler')
     const wrapper = mountView(ClassbookView)
     await flushPromises()
     await wrapper.get('[data-test="attendance-btn"]').trigger('click')
     await flushPromises()
-    expect(wrapper.findAll('[data-test="attendance-row"]')).toHaveLength(4)
+    expect(wrapper.findAll('[data-test="attendance-row"]')).toHaveLength(2)
     expect(wrapper.find('select[id^="att-status"]').exists()).toBe(false)
-    expect(wrapper.text()).toContain('krank')
-
-    await wrapper.get('[data-test="attendance-btn"]').trigger('click')
-    expect(wrapper.find('[data-test="attendance-row"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('nicht erfasst')
   })
 
   it('erfasst Anwesenheit als Lehrkraft', async () => {
-    login(teacher)
+    login('Lehrer')
     const wrapper = mountView(ClassbookView)
     await flushPromises()
     await wrapper.get('[data-test="attendance-btn"]').trigger('click')
     await flushPromises()
 
-    const row = wrapper
-      .findAll('[data-test="attendance-row"]')
-      .find((r) => r.text().includes('Anna Müller'))
-    await row.get('select').setValue('krank')
-    await row.get('input[type="text"]').setValue('Grippe')
-    await row.get('button').trigger('click')
+    const [emilia, hans] = wrapper.findAll('[data-test="attendance-row"]')
+    await emilia.get('button').trigger('click') // ohne Status: nicht gespeichert
+    expect(setAttendance).not.toHaveBeenCalled()
+    await hans.get('select').setValue('entschuldigt')
+    await hans.get('button').trigger('click')
     await flushPromises()
-    expect(toasts.value.at(-1).message).toBe('Anna Müller: krank')
-    const anna = (await getLesson(1)).attendance.find((a) => a.studentName === 'Anna Müller')
-    expect([anna.status, anna.note]).toEqual(['krank', 'Grippe'])
-
-    // Zweite Stunde öffnen: die Anwesenheitsliste wechselt zur neuen Stunde
-    const lessonRows = wrapper.findAll('[data-test="lesson-row"]')
-    await lessonRows[1].get('[data-test="attendance-btn"]').trigger('click')
-    await flushPromises()
-    expect(wrapper.findAll('[data-test="attendance-row"]')).toHaveLength(4)
+    expect(setAttendance).toHaveBeenCalledWith(1, {
+      studentId: 19,
+      status: 'entschuldigt',
+      note: 'Grippe',
+    })
+    expect(toasts.value.at(-1).message).toBe('Hans Meyer: entschuldigt')
   })
 
-  it('erstellt, bearbeitet und löscht Einträge mit Validierung', async () => {
-    login(teacher)
+  it('erstellt und bearbeitet Einträge mit Validierung', async () => {
+    login('Lehrer')
     const wrapper = mountView(ClassbookView)
     await flushPromises()
 
     await wrapper.get('#lesson-form').trigger('submit')
     expect(wrapper.get('#lesson-form [role="alert"]').text()).toContain('Fach')
-
     await wrapper.get('#ls-subject').setValue('Physik')
     await wrapper.get('#ls-period').setValue('11')
     await wrapper.get('#ls-topic').setValue('Optik')
@@ -435,31 +402,28 @@ describe('ClassbookView', () => {
     expect(wrapper.get('#lesson-form [role="alert"]').text()).toContain('Stunde')
 
     await wrapper.get('#ls-period').setValue('3')
-    await wrapper.get('#ls-homework').setValue('Versuch')
     await wrapper.get('#lesson-form').trigger('submit')
     await flushPromises()
-    expect(toasts.value.at(-1).message).toBe('Eintrag wurde angelegt.')
-    const row = () =>
-      wrapper.findAll('[data-test="lesson-row"]').find((r) => r.text().includes('Optik'))
-    expect(row().text()).toContain('Versuch')
+    expect(createLesson).toHaveBeenCalledWith({
+      classId: 10,
+      subject: 'Physik',
+      date: '2026-12-20',
+      period: 3,
+      topic: 'Optik',
+      homework: '',
+    })
 
-    await row()
-      .findAll('button')
+    await wrapper
+      .findAll('[data-test="lesson-row"] button')
       .find((b) => b.text() === 'Bearbeiten')
       .trigger('click')
     expect(wrapper.get('#lesson-form-heading').text()).toBe('Eintrag bearbeiten')
-    await wrapper.get('#ls-topic').setValue('Optik: Linsen')
+    await wrapper.get('#ls-topic').setValue('Linsen')
     await wrapper.get('#lesson-form').trigger('submit')
     await flushPromises()
-    expect(toasts.value.at(-1).message).toBe('Eintrag wurde aktualisiert.')
-    expect(wrapper.text()).toContain('Optik: Linsen')
-
-    await row()
-      .findAll('button')
-      .find((b) => b.text() === 'Löschen')
-      .trigger('click')
-    await flushPromises()
-    expect(toasts.value.at(-1).message).toBe('Eintrag wurde gelöscht.')
-    expect(wrapper.text()).not.toContain('Optik: Linsen')
+    expect(updateLesson).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({ subject: 'Mathematik', topic: 'Linsen' }),
+    )
   })
 })

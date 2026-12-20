@@ -1,212 +1,83 @@
 import { Router } from 'express'
-import { requireAuth } from '../auth.ts'
-import { validationError } from '../errors.ts'
-import type { CalendarEvent, Db, StudentStatus } from '../types.ts'
-import { parseRange, queryString } from '../validation.ts'
+import { fail, idParam, requireLogin, text } from '../util.ts'
+import type { Db } from '../util.ts'
 
-// Bei mehreren Fehlzeiten am selben Tag zählt die gravierendste.
-const SEVERITY: Record<StudentStatus, number> = {
-  anwesend: 0,
-  entschuldigt: 1,
-  krank: 2,
-  unentschuldigt: 3,
-}
+// Bei mehreren Fehlzeiten am selben Tag zählt die gravierendste (Index = Schweregrad).
+const SEVERITY = ['', 'entschuldigt', 'krank', 'unentschuldigt']
 
-interface AbsenceRow {
-  studentId: number
-  studentName: string
-  className: string
-  date: string
-  period: number
-  subject: string
-  status: StudentStatus
-  note: string
+/** Baut `AND …`-Bedingungen samt Werten für eine SQL-Abfrage. */
+function conditions(parts: [string, string | number | undefined][]) {
+  const used = parts.filter(([, value]) => value !== undefined && value !== '') as [string, string | number][]
+  return { sql: used.map(([sql]) => ` AND ${sql}`).join(''), args: used.map(([, value]) => value) }
 }
 
 /**
- * Router für den Kalender (`/api/calendar`): Fehltage und Termine, zugeschnitten auf die Rolle.
- * Lehrkräfte/Sekretariat sehen alle Klassen (filterbar), Schüler nur ihre eigenen Daten
- * sowie die Klassentermine ihrer Klasse.
- * @param db Datenbank
- * @returns Konfigurierter Router
+ * Kalender (`GET /api/calendar`) und Termine (`POST/DELETE /api/appointments`).
+ * Der Kalender zeigt Fehltage (aus der Anwesenheit) und Termine. Lehrer/Sekretariat sehen alle Klassen
+ * (filterbar), Schüler nur eigene Fehltage, eigene Elternsprechtage und die Klassentermine ihrer Klasse.
  */
 export function calendarRouter(db: Db): Router {
   const router = Router()
+  const login = requireLogin(db)
+  const classOf = db.prepare('SELECT class_id AS classId FROM students WHERE id = ?')
 
-  // GET /api/calendar?classId=&studentId=&from=&to= – alle Filter optional, Anmeldung erforderlich.
-  router.get('/', requireAuth(db), (req, res) => {
+  router.get('/calendar', login, (req, res) => {
     const user = req.user!
-    const { from, to } = parseRange(req.query)
-    let classId: number | undefined
-    let studentId: number | undefined
-
+    const from = text(req.query.from)
+    const to = text(req.query.to)
+    let classId = Number(req.query.classId) || undefined
+    let studentId = Number(req.query.studentId) || undefined
     if (user.role === 'Schueler') {
-      const own = user.studentId
-        ? (db.prepare('SELECT class_id AS classId FROM students WHERE id = ?').get(user.studentId) as
-            | { classId: number }
-            | undefined)
-        : undefined
-      if (!own) {
-        res.json({ from: from ?? null, to: to ?? null, events: [] })
-        return
-      }
-      studentId = user.studentId!
+      studentId = user.studentId ?? -1
+      classId = undefined
+    }
+    if (studentId) {
+      const own = classOf.get(studentId) as { classId: number } | undefined
+      if (!own) return void res.json({ events: [] })
       classId = own.classId
-    } else {
-      for (const [name, raw] of [['classId', req.query.classId], ['studentId', req.query.studentId]] as const) {
-        const value = queryString(raw)
-        if (value !== undefined && !/^\d+$/.test(value)) {
-          throw validationError([`${name} muss eine positive Ganzzahl sein.`])
-        }
-      }
-      const rawClass = queryString(req.query.classId)
-      const rawStudent = queryString(req.query.studentId)
-      classId = rawClass ? Number(rawClass) : undefined
-      studentId = rawStudent ? Number(rawStudent) : undefined
-      if (studentId !== undefined && classId === undefined) {
-        // Klassentermine gehören zur Klasse des gewählten Schülers, nicht zu allen Klassen.
-        const owner = db.prepare('SELECT class_id AS classId FROM students WHERE id = ?').get(studentId) as
-          | { classId: number }
-          | undefined
-        if (!owner) {
-          res.json({ from: from ?? null, to: to ?? null, events: [] })
-          return
-        }
-        classId = owner.classId
-      }
     }
 
-    const where: string[] = []
-    const params: (string | number)[] = []
-    if (classId !== undefined) {
-      where.push('s.class_id = ?')
-      params.push(classId)
-    }
-    if (studentId !== undefined) {
-      where.push('s.id = ?')
-      params.push(studentId)
-    }
-    const rangeSql = (column: string): { sql: string; values: string[] } => {
-      const parts: string[] = []
-      const values: string[] = []
-      if (from) {
-        parts.push(`${column} >= ?`)
-        values.push(from)
-      }
-      if (to) {
-        parts.push(`${column} <= ?`)
-        values.push(to)
-      }
-      return { sql: parts.map((part) => ` AND ${part}`).join(''), values }
-    }
-    const studentFilter = where.map((part) => ` AND ${part}`).join('')
-
-    // 1) Fehlzeiten aus dem Klassenbuch (pro Stunde), danach pro Schüler und Tag zusammengefasst.
-    const lessonRange = rangeSql('l.date')
-    const rows = db
+    const absenceFilter = conditions([
+      ['s.class_id = ?', classId],
+      ['s.id = ?', studentId],
+      ['l.date >= ?', from],
+      ['l.date <= ?', to],
+    ])
+    const absences = db
       .prepare(
-        `SELECT s.id AS studentId, s.name AS studentName, c.name AS className, l.date, l.period,
-                l.subject, a.status, a.note
-         FROM attendance a
-         JOIN lessons l ON l.id = a.lesson_id
-         JOIN students s ON s.id = a.student_id
-         JOIN classes c ON c.id = s.class_id
-         WHERE a.status != 'anwesend'${studentFilter}${lessonRange.sql}
-         ORDER BY l.date, l.period`,
+        `SELECT s.id AS studentId, s.name AS studentName, c.name AS className, l.date,
+                GROUP_CONCAT(l.period) AS periods, MAX(a.note) AS note,
+                MAX(CASE a.status WHEN 'unentschuldigt' THEN 3 WHEN 'krank' THEN 2 ELSE 1 END) AS severity
+         FROM attendance a JOIN lessons l ON l.id = a.lesson_id
+         JOIN students s ON s.id = a.student_id JOIN classes c ON c.id = s.class_id
+         WHERE a.status != 'anwesend'${absenceFilter.sql} GROUP BY s.id, l.date`,
       )
-      .all(...params, ...lessonRange.values) as AbsenceRow[]
-
-    const events: CalendarEvent[] = []
-    const byDay = new Map<string, AbsenceRow[]>()
-    for (const row of rows) {
-      const key = `${row.studentId}|${row.date}`
-      byDay.set(key, [...(byDay.get(key) ?? []), row])
-    }
-    for (const [key, group] of byDay) {
-      const worst = group.reduce((a, b) => (SEVERITY[b.status] > SEVERITY[a.status] ? b : a))
-      const periods = group.map((row) => row.period)
-      const note = group.map((row) => row.note).find(Boolean) ?? ''
-      events.push({
-        id: `absence-${key}`,
-        type: 'absence',
-        kind: 'Fehlzeit',
-        date: worst.date,
-        startTime: '',
-        endTime: '',
-        title: `${worst.studentName}: ${worst.status} (Std. ${periods.join(', ')})`,
-        note,
-        className: worst.className,
-        studentId: worst.studentId,
-        studentName: worst.studentName,
-        status: worst.status,
-        appointmentId: null,
-      })
-    }
-
-    // 2) Manuelle Fehlzeit-Einträge, sofern für den Tag keine Klassenbuch-Fehlzeit existiert.
-    const entryRange = rangeSql('e.date')
-    const entryRows = db
-      .prepare(
-        `SELECT e.id, e.date, e.note, s.id AS studentId, s.name AS studentName, c.name AS className
-         FROM entries e JOIN students s ON s.id = e.student_id JOIN classes c ON c.id = s.class_id
-         WHERE e.type = 'Fehlzeit'${studentFilter}${entryRange.sql}
-         ORDER BY e.date, e.id`,
-      )
-      .all(...params, ...entryRange.values) as {
-      id: number
-      date: string
-      note: string
+      .all(...absenceFilter.args) as {
       studentId: number
       studentName: string
       className: string
+      date: string
+      periods: string
+      note: string
+      severity: number
     }[]
-    for (const row of entryRows) {
-      if (byDay.has(`${row.studentId}|${row.date}`)) continue
-      events.push({
-        id: `entry-${row.id}`,
-        type: 'absence',
-        kind: 'Fehlzeit',
-        date: row.date,
-        startTime: '',
-        endTime: '',
-        title: `${row.studentName}: Fehlzeit`,
-        note: row.note,
-        className: row.className,
-        studentId: row.studentId,
-        studentName: row.studentName,
-        status: null,
-        appointmentId: null,
-      })
-    }
 
-    // 3) Termine: Klassentermine (ohne Schüler) und Elternsprechtage. Schüler sehen nur ihre eigenen.
-    const appointmentWhere: string[] = []
-    const appointmentParams: (string | number)[] = []
-    if (classId !== undefined) {
-      appointmentWhere.push('a.class_id = ?')
-      appointmentParams.push(classId)
-    }
-    if (user.role === 'Schueler') {
-      appointmentWhere.push('(a.student_id IS NULL OR a.student_id = ?)')
-      appointmentParams.push(studentId!)
-    } else if (studentId !== undefined) {
-      appointmentWhere.push('(a.student_id IS NULL OR a.student_id = ?)')
-      appointmentParams.push(studentId)
-    }
-    const appointmentRange = rangeSql('a.date')
-    const appointmentRows = db
+    // Termine der Klasse; bei einem Schüler nur Klassentermine und seine eigenen Elternsprechtage.
+    const appointmentFilter = conditions([
+      ['a.class_id = ?', classId],
+      ['a.date >= ?', from],
+      ['a.date <= ?', to],
+    ])
+    const ownOnly = studentId ? ' AND (a.student_id IS NULL OR a.student_id = ?)' : ''
+    const appointments = db
       .prepare(
-        `SELECT a.id, a.kind, a.date, a.start_time AS startTime, a.end_time AS endTime, a.title, a.note,
+        `SELECT a.id, a.date, a.start_time AS startTime, a.end_time AS endTime, a.title, a.note,
                 c.name AS className, a.student_id AS studentId, s.name AS studentName
-         FROM appointments a
-         JOIN classes c ON c.id = a.class_id
-         LEFT JOIN students s ON s.id = a.student_id
-         WHERE 1 = 1${appointmentWhere.map((part) => ` AND ${part}`).join('')}${appointmentRange.sql}
-         ORDER BY a.date, a.start_time, a.id`,
+         FROM appointments a JOIN classes c ON c.id = a.class_id LEFT JOIN students s ON s.id = a.student_id
+         WHERE 1 = 1${appointmentFilter.sql}${ownOnly}`,
       )
-      .all(...appointmentParams, ...appointmentRange.values) as {
+      .all(...appointmentFilter.args, ...(studentId ? [studentId] : [])) as {
       id: number
-      kind: CalendarEvent['kind']
       date: string
       startTime: string
       endTime: string
@@ -216,26 +87,64 @@ export function calendarRouter(db: Db): Router {
       studentId: number | null
       studentName: string | null
     }[]
-    for (const row of appointmentRows) {
-      events.push({
-        id: `appointment-${row.id}`,
-        type: 'appointment',
-        kind: row.kind,
-        date: row.date,
-        startTime: row.startTime,
-        endTime: row.endTime,
-        title: row.title,
-        note: row.note,
-        className: row.className,
-        studentId: row.studentId,
-        studentName: row.studentName,
-        status: null,
-        appointmentId: row.id,
-      })
-    }
 
-    events.sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime) || a.id.localeCompare(b.id))
-    res.json({ from: from ?? null, to: to ?? null, events })
+    const events = [
+      ...absences.map((a) => {
+        const periods = a.periods.split(',').map(Number).sort((x, y) => x - y)
+        const status = SEVERITY[a.severity]
+        return {
+          id: `absence-${a.studentId}-${a.date}`,
+          type: 'absence',
+          kind: 'Fehlzeit',
+          date: a.date,
+          startTime: '',
+          endTime: '',
+          title: `${a.studentName}: ${status} (Std. ${periods.join(', ')})`,
+          note: a.note,
+          className: a.className,
+          studentId: a.studentId,
+          studentName: a.studentName,
+          status,
+          appointmentId: null,
+        }
+      }),
+      ...appointments.map((a) => ({
+        ...a,
+        id: `appointment-${a.id}`,
+        type: 'appointment',
+        kind: a.studentId ? 'Elternsprechtag' : 'Klassentermin',
+        status: null,
+        appointmentId: a.id,
+      })),
+    ].sort((x, y) => x.date.localeCompare(y.date) || x.startTime.localeCompare(y.startTime))
+    res.json({ events })
+  })
+
+  // Termin anlegen: mit studentId = Elternsprechtag, ohne = Klassentermin für die ganze Klasse.
+  router.post('/appointments', login, (req, res) => {
+    const classId = Number(req.body?.classId)
+    const studentId = Number(req.body?.studentId) || null
+    const title = text(req.body?.title)
+    const date = text(req.body?.date)
+    if (!title || !date) fail(400, 'Titel und Datum sind erforderlich.')
+    if (!db.prepare('SELECT 1 FROM classes WHERE id = ?').get(classId)) fail(400, 'Klasse existiert nicht.')
+    if (studentId && (classOf.get(studentId) as { classId: number } | undefined)?.classId !== classId) {
+      fail(400, 'Der Schüler gehört nicht zu dieser Klasse.')
+    }
+    const { lastInsertRowid } = db
+      .prepare(
+        `INSERT INTO appointments (class_id, student_id, teacher_id, date, start_time, end_time, title, note)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(classId, studentId, req.user!.id, date, text(req.body?.startTime), text(req.body?.endTime), title, text(req.body?.note))
+    res.status(201).json({ id: Number(lastInsertRowid), classId, studentId, date, title })
+  })
+
+  router.delete('/appointments/:id', login, (req, res) => {
+    if (!db.prepare('DELETE FROM appointments WHERE id = ?').run(idParam(req.params.id)).changes) {
+      fail(404, 'Termin nicht gefunden.')
+    }
+    res.status(204).end()
   })
 
   return router

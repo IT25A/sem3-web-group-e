@@ -1,13 +1,13 @@
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api').replace(
-  /\/+$/,
-  '',
-)
+import { getToken } from '../stores/auth'
+
+// Standard: relativ, im Dev-Server leitet Vite /api an das Backend (Port 3000) weiter (siehe vite.config.js).
+const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '')
 
 /**
- * Steuert zentral, ob die API-Module Mock-Daten liefern (`VITE_USE_MOCK !== 'false'`).
+ * Mock-Modus nur für Schüler und Login (`VITE_USE_MOCK=true`); Standard ist das echte Backend.
  * @type {boolean}
  */
-export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false'
+export const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
 
 /** Fehler mit HTTP-Status und optionalem Fehlercode, damit die UI auf 401/404/409 reagieren kann. */
 export class ApiError extends Error {
@@ -55,6 +55,28 @@ export async function request(path, { method = 'GET', body, token } = {}) {
     return null
   }
   return res.json()
+}
+
+/**
+ * Wie `request`, sendet aber automatisch das Token der angemeldeten Sitzung mit.
+ * @param {string} path Pfad relativ zur Base-URL
+ * @param {{method?: string, body?: unknown}} [options]
+ * @returns {Promise<any>} Geparstes JSON (oder null bei 204)
+ * @throws {ApiError} Bei HTTP-Status >= 400
+ */
+export function authedRequest(path, options = {}) {
+  return request(path, { ...options, token: getToken() ?? undefined })
+}
+
+/**
+ * Baut einen Query-String und lässt leere Werte weg.
+ * @param {Record<string, unknown>} params Query-Parameter
+ * @returns {string} z. B. `a=1&b=2` (ohne `?`)
+ */
+export function queryString(params) {
+  return new URLSearchParams(
+    Object.entries(params).filter(([, v]) => v !== '' && v != null),
+  ).toString()
 }
 
 /**

@@ -1,12 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import {
-  addClassStudent,
-  createClass,
-  deleteClass,
-  listClasses,
-  listClassStudents,
-} from '../api/classes'
+import { addClassStudent, createClass, listClasses, listClassStudents } from '../api/classes'
 import { formatApiError } from '../api/client'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
 import StatusBadge from '../components/StatusBadge.vue'
@@ -130,21 +124,6 @@ async function onAddStudent() {
   }
 }
 
-/** Löscht die gewählte (leere) Klasse nach Rückfrage (DELETE /classes/:id). */
-async function onDeleteClass() {
-  const cls = selectedClass.value
-  if (!cls || !confirm(`Klasse ${cls.name} wirklich löschen?`)) return
-  try {
-    await deleteClass(cls.id)
-    showToast(`Klasse ${cls.name} wurde gelöscht.`)
-    selectedId.value = null
-    students.value = []
-    await loadClasses()
-  } catch (err) {
-    showToast(formatApiError(err, 'Klasse konnte nicht gelöscht werden.'), 'error')
-  }
-}
-
 onMounted(loadClasses)
 </script>
 
@@ -206,14 +185,6 @@ onMounted(loadClasses)
         </template>
         <template v-else>
           <h2 id="class-students-heading">Klasse {{ selectedClass.name }}</h2>
-          <button
-            v-if="canManageSchool && selectedClass.studentCount === 0"
-            type="button"
-            class="btn btn-sm btn-danger delete-class"
-            @click="onDeleteClass"
-          >
-            Leere Klasse löschen
-          </button>
           <LoadingSpinner v-if="studentsLoading" label="Lade Schüler …" />
           <p v-else-if="studentsError" class="alert alert-error" role="alert">
             {{ studentsError }}
@@ -354,10 +325,6 @@ onMounted(loadClasses)
 
 .inline-form .alert {
   flex-basis: 100%;
-}
-
-.delete-class {
-  margin-top: 0.5rem;
 }
 
 .student-form {

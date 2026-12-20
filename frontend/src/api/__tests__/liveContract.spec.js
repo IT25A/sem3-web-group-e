@@ -185,8 +185,6 @@ describe('Live API Contract (VITE_USE_MOCK=false)', () => {
     const student = { name: 'Lisa', birthdate: '2013-01-01' }
     await classes.addClassStudent(3, student)
     expectCall('/classes/3/students', 'POST', student)
-    await classes.deleteClass(13)
-    expectCall('/classes/13', 'DELETE')
     const { getApiHealth } = await import('../health')
     await getApiHealth()
     expect(fetchMock).toHaveBeenLastCalledWith(
@@ -194,7 +192,7 @@ describe('Live API Contract (VITE_USE_MOCK=false)', () => {
       expect.objectContaining({ method: 'GET' }),
     )
 
-    await lessons.listLessons({ classId: 10, date: '2026-12-11', subject: '' })
+    await lessons.listLessons({ classId: 10, date: '2026-12-11' })
     expectCall('/lessons?classId=10&date=2026-12-11', 'GET')
     await lessons.getLesson(1)
     expectCall('/lessons/1', 'GET')
@@ -205,22 +203,12 @@ describe('Live API Contract (VITE_USE_MOCK=false)', () => {
     expectCall('/lessons/7', 'PUT', lesson)
     await lessons.setAttendance(7, { studentId: 8, status: 'krank' })
     expectCall('/lessons/7/attendance', 'PUT', { studentId: 8, status: 'krank' })
-    await lessons.deleteLesson(7)
-    expectCall('/lessons/7', 'DELETE')
 
     await calendar.getCalendar({ classId: 10, studentId: '', from: '2026-12-01', to: '2026-12-31' })
     expectCall('/calendar?classId=10&from=2026-12-01&to=2026-12-31', 'GET')
-    const meeting = {
-      classId: 10,
-      studentId: 2,
-      kind: 'Elternsprechtag',
-      date: '2027-01-14',
-      title: 'Gespräch',
-    }
+    const meeting = { classId: 10, studentId: 2, date: '2027-01-14', title: 'Gespräch' }
     await calendar.createAppointment(meeting)
     expectCall('/appointments', 'POST', meeting)
-    await calendar.updateAppointment(4, meeting)
-    expectCall('/appointments/4', 'PUT', meeting)
     await calendar.deleteAppointment(4)
     expectCall('/appointments/4', 'DELETE')
   })

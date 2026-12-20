@@ -10,6 +10,10 @@ export default defineConfig({
     vue(),
     vueDevTools(),
   ],
+  // Im Dev-Server wird /api an das Backend weitergeleitet (kein CORS nötig).
+  server: {
+    proxy: { '/api': 'http://localhost:3000' },
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

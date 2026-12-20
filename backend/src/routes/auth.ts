@@ -1,59 +1,51 @@
 import { Router } from 'express'
-import { createSession, hashPassword, toPublicUser, verifyPassword } from '../auth.ts'
-import { HttpError } from '../errors.ts'
-import type { Db, Role } from '../types.ts'
-import { parseRegistration } from '../validation.ts'
-
-// Platzhalter-Hash, damit Login mit unbekannter E-Mail gleich lange dauert wie mit falschem Passwort.
-const DUMMY_HASH = `${'00'.repeat(16)}:${'00'.repeat(64)}`
+import { checkPassword, fail, hashPassword, newSession, text } from '../util.ts'
+import type { Db } from '../util.ts'
 
 interface UserRow {
   id: number
   name: string
   email: string
   subject: string
-  role: Role
+  role: string
   password_hash: string
   class: string | null
 }
 
-/**
- * Router für Registrierung und Login (`/api/auth`).
- * @param db Datenbank
- * @returns Konfigurierter Router
- */
+/** Registrierung und Login (`/api/auth`). Antwort: `{ token, user }`. */
 export function authRouter(db: Db): Router {
   const router = Router()
-  const findByEmail = db.prepare(
-    `SELECT u.id, u.name, u.email, u.subject, u.role, u.password_hash, c.name AS class
-     FROM users u LEFT JOIN classes c ON c.id = u.class_id WHERE u.email = ?`,
+  const byEmail = db.prepare(
+    `SELECT u.*, c.name AS class FROM users u
+     LEFT JOIN students s ON s.id = u.student_id LEFT JOIN classes c ON c.id = s.class_id
+     WHERE u.email = ?`,
   )
-
-  // POST /api/auth/register – legt eine Lehrkraft an und meldet sie direkt an.
-  router.post('/register', async (req, res) => {
-    const data = parseRegistration(req.body)
-    if (findByEmail.get(data.email)) {
-      throw new HttpError(409, 'EMAIL_EXISTS', 'E-Mail bereits registriert.')
-    }
-    const passwordHash = await hashPassword(data.password)
-    const { lastInsertRowid } = db
-      .prepare('INSERT INTO users (name, email, subject, role, password_hash) VALUES (?, ?, ?, ?, ?)')
-      .run(data.name, data.email, data.subject, 'Lehrer', passwordHash)
-    const token = createSession(db, Number(lastInsertRowid))
-    res.status(201).json({ token, user: toPublicUser({ ...data, role: 'Lehrer' }) })
+  const session = (user: UserRow) => ({
+    token: newSession(db, user.id),
+    user: { name: user.name, email: user.email, subject: user.subject, role: user.role, class: user.class ?? undefined },
   })
 
-  // POST /api/auth/login – prüft Zugangsdaten und liefert ein Bearer-Token.
-  router.post('/login', async (req, res) => {
-    const body = (req.body ?? {}) as Record<string, unknown>
-    const email = typeof body.email === 'string' ? body.email.trim() : ''
-    const password = typeof body.password === 'string' ? body.password : ''
-    const user = email ? (findByEmail.get(email) as UserRow | undefined) : undefined
-    const valid = await verifyPassword(password, user?.password_hash ?? DUMMY_HASH)
-    if (!user || !valid) {
-      throw new HttpError(401, 'INVALID_CREDENTIALS', 'E-Mail oder Passwort falsch.')
+  router.post('/register', (req, res) => {
+    const name = text(req.body?.name)
+    const email = text(req.body?.email)
+    const password = String(req.body?.password ?? '')
+    if (!name || !email || !password) fail(400, 'Name, E-Mail und Passwort sind erforderlich.')
+    if (byEmail.get(email)) fail(409, 'E-Mail bereits registriert.')
+    db.prepare('INSERT INTO users (name, email, subject, password_hash) VALUES (?, ?, ?, ?)').run(
+      name,
+      email,
+      text(req.body?.subject),
+      hashPassword(password),
+    )
+    res.status(201).json(session(byEmail.get(email) as UserRow))
+  })
+
+  router.post('/login', (req, res) => {
+    const user = byEmail.get(text(req.body?.email)) as UserRow | undefined
+    if (!user || !checkPassword(String(req.body?.password ?? ''), user.password_hash)) {
+      fail(401, 'E-Mail oder Passwort falsch.')
     }
-    res.json({ token: createSession(db, user.id), user: toPublicUser(user) })
+    res.json(session(user))
   })
 
   return router

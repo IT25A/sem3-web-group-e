@@ -2,14 +2,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { listClasses } from '../api/classes'
 import { formatApiError } from '../api/client'
-import {
-  createLesson,
-  deleteLesson,
-  getLesson,
-  listLessons,
-  setAttendance,
-  updateLesson,
-} from '../api/lessons'
+import { createLesson, getLesson, listLessons, setAttendance, updateLesson } from '../api/lessons'
 import { STUDENT_STATUSES } from '../api/students'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
 import StatusBadge from '../components/StatusBadge.vue'
@@ -130,23 +123,6 @@ async function onSubmit() {
     formError.value = formatApiError(err, 'Eintrag konnte nicht gespeichert werden.')
   } finally {
     saving.value = false
-  }
-}
-
-/**
- * Löscht einen Eintrag nach Rückfrage (DELETE /lessons/:id).
- * @param {import('../api/lessons').Lesson} lesson Stunde aus der Liste
- */
-async function onDelete(lesson) {
-  if (!confirm(`„${lesson.subject}“ am ${formatDateDe(lesson.date)} wirklich löschen?`)) return
-  try {
-    await deleteLesson(lesson.id)
-    showToast('Eintrag wurde gelöscht.')
-    if (openLesson.value?.id === lesson.id) openLesson.value = null
-    if (editingId.value === lesson.id) resetForm()
-    await loadLessons()
-  } catch (err) {
-    showToast(formatApiError(err, 'Eintrag konnte nicht gelöscht werden.'), 'error')
   }
 }
 
@@ -293,9 +269,6 @@ onMounted(async () => {
                 <template v-if="isTeacher">
                   <button type="button" class="btn btn-sm" @click="startEdit(lesson)">
                     Bearbeiten
-                  </button>
-                  <button type="button" class="btn btn-sm btn-danger" @click="onDelete(lesson)">
-                    Löschen
                   </button>
                 </template>
               </td>

@@ -9,7 +9,7 @@
 - **Zeilenenden:** LF (`\n`) — einheitlich über Windows/macOS/Linux (`.gitattributes` erzwingt LF)
 - **Einrückung:** 2 Leerzeichen (keine Tabs)
 - **Dateiende:** Genau eine abschließende Leerzeile, kein Trailing Whitespace (außer in `.md`)
-- **Formatter / Linter:** Frontend: Prettier + ESLint + Oxlint (Backend: `_TODO_`)
+- **Formatter / Linter:** Frontend: Prettier + ESLint + Oxlint; Backend: TypeScript strict (`npm run typecheck`)
 
 ---
 

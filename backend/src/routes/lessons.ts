@@ -1,144 +1,100 @@
 import { Router } from 'express'
-import { requireAuth } from '../auth.ts'
-import { notFound, parseId, validationError } from '../errors.ts'
-import type { Db, Lesson } from '../types.ts'
-import {
-  isIsoDate,
-  parseAttendance,
-  parseLesson,
-  queryString,
-  todayIso,
-} from '../validation.ts'
+import { fail, idParam, requireLogin, text } from '../util.ts'
+import type { Db } from '../util.ts'
+import { STATUSES } from './students.ts'
 
-const LESSON_SELECT = `
-  SELECT l.id, l.class_id AS classId, c.name AS className, u.name AS teacher,
-         l.subject, l.date, l.period, l.topic, l.homework
-  FROM lessons l
-  JOIN classes c ON c.id = l.class_id
-  LEFT JOIN users u ON u.id = l.teacher_id`
+const SELECT = `SELECT l.id, l.class_id AS classId, c.name AS className, u.name AS teacher,
+                       l.subject, l.date, l.period, l.topic, l.homework
+                FROM lessons l JOIN classes c ON c.id = l.class_id LEFT JOIN users u ON u.id = l.teacher_id`
 
-/**
- * Router für Unterrichtsstunden/Klassenbuch (`/api/lessons`) inklusive Anwesenheitserfassung.
- * @param db Datenbank
- * @returns Konfigurierter Router
- */
+/** Prüft den Body einer Stunde (Fach, Datum, Thema Pflicht) und gibt die bereinigten Felder zurück. */
+function lessonBody(body: Record<string, unknown> | undefined) {
+  const lesson = {
+    subject: text(body?.subject),
+    date: text(body?.date),
+    period: Number(body?.period) || 1,
+    topic: text(body?.topic),
+    homework: text(body?.homework),
+  }
+  if (!lesson.subject || !lesson.date || !lesson.topic) fail(400, 'Fach, Datum und Thema sind erforderlich.')
+  return lesson
+}
+
+/** Klassenbuch (`/api/lessons`) mit Anwesenheit pro Stunde. Schreiben nur mit Login. */
 export function lessonsRouter(db: Db): Router {
   const router = Router()
-  const teacherOnly = requireAuth(db, ['Lehrer'])
-  const findLesson = db.prepare(`${LESSON_SELECT} WHERE l.id = ?`)
+  const login = requireLogin(db)
+  const find = (id: number) => (db.prepare(`${SELECT} WHERE l.id = ?`).get(id) as { id: number; classId: number } | undefined) ?? fail(404, 'Stunde nicht gefunden.')
 
-  const requireLesson = (id: number): Lesson => {
-    const lesson = findLesson.get(id) as Lesson | undefined
-    if (!lesson) throw notFound('Unterrichtsstunde nicht gefunden')
-    return lesson
-  }
-
-  // GET /api/lessons?classId=&date=&subject= – Stundenplan, alle Filter optional und kombinierbar.
+  // GET /api/lessons?classId=&date= (beide Filter optional)
   router.get('/', (req, res) => {
     const where: string[] = []
-    const params: (string | number)[] = []
-    const classId = queryString(req.query.classId)
-    if (classId !== undefined) {
-      if (!/^\d+$/.test(classId)) throw validationError(['classId muss eine positive Ganzzahl sein.'])
+    const args: (string | number)[] = []
+    if (text(req.query.classId)) {
       where.push('l.class_id = ?')
-      params.push(Number(classId))
+      args.push(Number(req.query.classId))
     }
-    const date = queryString(req.query.date)
-    if (date !== undefined) {
-      if (!isIsoDate(date)) throw validationError(['date muss im Format YYYY-MM-DD vorliegen.'])
+    if (text(req.query.date)) {
       where.push('l.date = ?')
-      params.push(date)
-    }
-    const subject = queryString(req.query.subject)
-    if (subject) {
-      where.push('instr(fold(l.subject), ?) > 0')
-      params.push(subject.toLowerCase())
+      args.push(text(req.query.date))
     }
     const clause = where.length ? ` WHERE ${where.join(' AND ')}` : ''
-    res.json(
-      db.prepare(`${LESSON_SELECT}${clause} ORDER BY l.date, l.period, l.id`).all(...params),
-    )
+    res.json(db.prepare(`${SELECT}${clause} ORDER BY l.date, l.period, l.id`).all(...args))
   })
 
-  // GET /api/lessons/:id – Stunde inkl. Anwesenheit aller Schüler der Klasse (`status: null` = noch nicht erfasst).
+  // Stunde inklusive Anwesenheit aller Schüler der Klasse (status null = noch nicht erfasst).
   router.get('/:id', (req, res) => {
-    const lesson = requireLesson(parseId(req.params.id))
+    const lesson = find(idParam(req.params.id))
     const attendance = db
       .prepare(
         `SELECT s.id AS studentId, s.name AS studentName, a.status, COALESCE(a.note, '') AS note
-         FROM students s
-         LEFT JOIN attendance a ON a.student_id = s.id AND a.lesson_id = ?
+         FROM students s LEFT JOIN attendance a ON a.student_id = s.id AND a.lesson_id = ?
          WHERE s.class_id = ? ORDER BY s.name`,
       )
       .all(lesson.id, lesson.classId)
     res.json({ ...lesson, attendance })
   })
 
-  // POST /api/lessons – Klassenbuch-Eintrag (Fach, Datum, Thema, Hausaufgabe) für eine Klasse.
-  router.post('/', teacherOnly, (req, res) => {
-    const data = parseLesson(req.body)
-    if (data.classId === null) throw validationError(['classId ist erforderlich.'])
-    if (!db.prepare('SELECT 1 FROM classes WHERE id = ?').get(data.classId)) {
-      throw validationError([`Klasse mit ID ${data.classId} existiert nicht.`])
-    }
+  router.post('/', login, (req, res) => {
+    const l = lessonBody(req.body)
+    const classId = Number(req.body?.classId)
+    if (!db.prepare('SELECT 1 FROM classes WHERE id = ?').get(classId)) fail(400, 'Klasse existiert nicht.')
     const { lastInsertRowid } = db
-      .prepare(
-        `INSERT INTO lessons (class_id, teacher_id, subject, date, period, topic, homework)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(data.classId, req.user!.id, data.subject, data.date, data.period, data.topic, data.homework)
-    res
-      .status(201)
-      .location(`/api/lessons/${lastInsertRowid}`)
-      .json(requireLesson(Number(lastInsertRowid)))
+      .prepare('INSERT INTO lessons (class_id, teacher_id, subject, date, period, topic, homework) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .run(classId, req.user!.id, l.subject, l.date, l.period, l.topic, l.homework)
+    res.status(201).json(find(Number(lastInsertRowid)))
   })
 
-  // PUT /api/lessons/:id – Eintrag bearbeiten; die Klasse einer Stunde ist unveränderlich.
-  router.put('/:id', teacherOnly, (req, res) => {
-    const lesson = requireLesson(parseId(req.params.id))
-    const data = parseLesson(req.body)
-    if (data.classId !== null && data.classId !== lesson.classId) {
-      throw validationError(['Die Klasse einer Unterrichtsstunde kann nicht geändert werden.'])
-    }
+  router.put('/:id', login, (req, res) => {
+    const lesson = find(idParam(req.params.id))
+    const l = lessonBody(req.body)
+    db.prepare('UPDATE lessons SET subject = ?, date = ?, period = ?, topic = ?, homework = ? WHERE id = ?').run(
+      l.subject,
+      l.date,
+      l.period,
+      l.topic,
+      l.homework,
+      lesson.id,
+    )
+    res.json(find(lesson.id))
+  })
+
+  // Anwesenheit eines Schülers erfassen (Upsert).
+  router.put('/:id/attendance', login, (req, res) => {
+    const lesson = find(idParam(req.params.id))
+    const studentId = Number(req.body?.studentId)
+    const status = text(req.body?.status)
+    const note = text(req.body?.note)
+    if (!STATUSES.includes(status)) fail(400, `Status muss einer von ${STATUSES.join(', ')} sein.`)
+    const student = db.prepare('SELECT name, class_id AS classId FROM students WHERE id = ?').get(studentId) as
+      | { name: string; classId: number }
+      | undefined
+    if (student?.classId !== lesson.classId) fail(400, 'Der Schüler gehört nicht zur Klasse dieser Stunde.')
     db.prepare(
-      'UPDATE lessons SET subject = ?, date = ?, period = ?, topic = ?, homework = ? WHERE id = ?',
-    ).run(data.subject, data.date, data.period, data.topic, data.homework, lesson.id)
-    res.json(requireLesson(lesson.id))
-  })
-
-  // DELETE /api/lessons/:id – löscht die Stunde samt Anwesenheiten.
-  router.delete('/:id', teacherOnly, (req, res) => {
-    db.prepare('DELETE FROM lessons WHERE id = ?').run(requireLesson(parseId(req.params.id)).id)
-    res.status(204).end()
-  })
-
-  // PUT /api/lessons/:id/attendance – Anwesenheit/Fehlzeit eines Schülers (idempotent, Upsert).
-  // Liegt die Stunde am heutigen Tag, wird zusätzlich der Tagesstatus des Schülers aktualisiert.
-  router.put('/:id/attendance', teacherOnly, (req, res) => {
-    const lesson = requireLesson(parseId(req.params.id))
-    const data = parseAttendance(req.body)
-    const student = db
-      .prepare('SELECT id, name, class_id AS classId FROM students WHERE id = ?')
-      .get(data.studentId) as { id: number; name: string; classId: number } | undefined
-    if (!student || student.classId !== lesson.classId) {
-      throw validationError(['Der Schüler gehört nicht zur Klasse dieser Unterrichtsstunde.'])
-    }
-    db.transaction(() => {
-      db.prepare(
-        `INSERT INTO attendance (lesson_id, student_id, status, note) VALUES (?, ?, ?, ?)
-         ON CONFLICT(lesson_id, student_id) DO UPDATE SET status = excluded.status, note = excluded.note`,
-      ).run(lesson.id, student.id, data.status, data.note)
-      if (lesson.date === todayIso()) {
-        db.prepare('UPDATE students SET status = ? WHERE id = ?').run(data.status, student.id)
-      }
-    })()
-    res.json({
-      lessonId: lesson.id,
-      studentId: student.id,
-      studentName: student.name,
-      status: data.status,
-      note: data.note,
-    })
+      `INSERT INTO attendance (lesson_id, student_id, status, note) VALUES (?, ?, ?, ?)
+       ON CONFLICT(lesson_id, student_id) DO UPDATE SET status = excluded.status, note = excluded.note`,
+    ).run(lesson.id, studentId, status, note)
+    res.json({ lessonId: lesson.id, studentId, studentName: student.name, status, note })
   })
 
   return router
