@@ -1,6 +1,8 @@
 # SchulKompass – Webprogrammierung & API-Entwicklung (WiSe 2026)
 
-> **Team:** Anes Rebahi, Friedrich Graetz, Amir Al-Yusufi
+> **Team:** Anes Rebahi (IT25A), Friedrich Graetz (IT25A), Amir Al-Yusufi (IT25A)
+
+**Linkk:** https://schulkompass.apps.it25a.de 
 
 Kombinierte Laborarbeit für die Modulteile **Webprogrammierung** (Single Page Application) und **API-Entwicklung** (HTTP Web-API) in einem Mono-Repository.
 
