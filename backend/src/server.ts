@@ -15,9 +15,12 @@ if (process.env.SEED_DEMO_DATA !== 'false' && seedIfEmpty(db)) {
   console.log('Leere Datenbank mit Demo-Daten befüllt.')
 }
 
-const server = createApp(db, { corsOrigins, logErrors: true }).listen(port, () => {
-  console.log(`SchulKompass-API läuft auf http://localhost:${port}/api (DB: ${dbFile})`)
-})
+const server = createApp(db, { corsOrigins, staticDir: process.env.STATIC_DIR, logErrors: true }).listen(
+  port,
+  () => {
+    console.log(`SchulKompass-API läuft auf http://localhost:${port}/api (DB: ${dbFile})`)
+  },
+)
 
 /** Beendet Server und Datenbank sauber (z. B. bei `docker stop`). */
 function shutdown(): void {

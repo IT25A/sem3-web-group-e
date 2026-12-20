@@ -23,6 +23,27 @@ async function mountAt(path) {
 afterEach(() => vi.restoreAllMocks())
 
 describe('StudentDetailView', () => {
+  it('zeigt Fehltage aus dem Klassenbuch, sofern die API sie liefert', async () => {
+    const real = await studentsApi.getStudent(1)
+    vi.spyOn(studentsApi, 'getStudent').mockResolvedValue({
+      ...real,
+      absences: [
+        { date: '2026-12-11', period: 1, subject: 'Mathematik', status: 'krank', note: 'Grippe' },
+        { date: '2026-12-11', period: 2, subject: 'Deutsch', status: 'krank', note: '' },
+      ],
+    })
+    const { wrapper } = await mountAt('/students/1')
+    const rows = wrapper.findAll('[data-test="absence-row"]')
+    expect(rows).toHaveLength(2)
+    expect(rows[0].text()).toContain('11.12.2026')
+    expect(rows[0].text()).toContain('Grippe')
+    expect(rows[1].text()).toContain('–')
+
+    vi.restoreAllMocks()
+    const { wrapper: plain } = await mountAt('/students/1')
+    expect(plain.find('[data-test="absence-row"]').exists()).toBe(false)
+  })
+
   it('lädt und zeigt Stammdaten im deutschen Datumsformat sowie vorhandene Einträge', async () => {
     const { wrapper } = await mountAt('/students/1')
     expect(wrapper.find('h1').text()).toBe('Lukas Bergmann')

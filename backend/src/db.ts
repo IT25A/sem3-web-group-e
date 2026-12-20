@@ -15,6 +15,7 @@ const SCHEMA = `
     subject       TEXT NOT NULL DEFAULT '',
     role          TEXT NOT NULL DEFAULT 'Lehrer',
     class_id      INTEGER REFERENCES classes(id) ON DELETE SET NULL,
+    student_id    INTEGER REFERENCES students(id) ON DELETE SET NULL,
     password_hash TEXT NOT NULL,
     created_at    TEXT NOT NULL DEFAULT (datetime('now'))
   );
@@ -65,6 +66,21 @@ const SCHEMA = `
     note       TEXT NOT NULL DEFAULT '',
     PRIMARY KEY (lesson_id, student_id)
   );
+
+  CREATE TABLE IF NOT EXISTS appointments (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    class_id   INTEGER NOT NULL REFERENCES classes(id) ON DELETE CASCADE,
+    student_id INTEGER REFERENCES students(id) ON DELETE CASCADE,
+    teacher_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    kind       TEXT NOT NULL,
+    date       TEXT NOT NULL,
+    start_time TEXT NOT NULL DEFAULT '',
+    end_time   TEXT NOT NULL DEFAULT '',
+    title      TEXT NOT NULL,
+    note       TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_appointments_class_date ON appointments(class_id, date);
 `
 
 /**
@@ -78,5 +94,10 @@ export function openDb(file = ':memory:'): Db {
   // SQLites lower() kennt nur ASCII; fold() ermöglicht Umlaute im Namensfilter (Ö → ö).
   db.function('fold', { deterministic: true }, (value: unknown) => String(value ?? '').toLowerCase())
   db.exec(SCHEMA)
+  // Migration: Datenbanken aus einer früheren Version haben noch kein users.student_id.
+  const userColumns = db.prepare('PRAGMA table_info(users)').all() as { name: string }[]
+  if (!userColumns.some((column) => column.name === 'student_id')) {
+    db.exec('ALTER TABLE users ADD COLUMN student_id INTEGER REFERENCES students(id) ON DELETE SET NULL')
+  }
   return db
 }

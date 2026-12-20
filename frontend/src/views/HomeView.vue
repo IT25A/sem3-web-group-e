@@ -4,6 +4,7 @@ import { getStudentStats } from '../api/students'
 import { formatApiError } from '../api/client'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
 import StatusBadge from '../components/StatusBadge.vue'
+import { isAuthenticated } from '../stores/auth'
 import { formatDecimalDe } from '../utils/format'
 
 const latest = ref([])
@@ -104,12 +105,24 @@ onMounted(load)
           <strong>+ Schüler anlegen</strong>
           <span>Neuen Datensatz erfassen</span>
         </RouterLink>
+        <RouterLink to="/classes" class="quick-tile">
+          <strong>Klassen</strong>
+          <span>Klassen und ihre Schüler verwalten</span>
+        </RouterLink>
+        <RouterLink v-if="isAuthenticated" to="/classbook" class="quick-tile">
+          <strong>Klassenbuch</strong>
+          <span>Stunden, Hausaufgaben und Anwesenheit</span>
+        </RouterLink>
+        <RouterLink v-if="isAuthenticated" to="/calendar" class="quick-tile">
+          <strong>Kalender</strong>
+          <span>Fehltage, Elternsprechtage und Klassentermine</span>
+        </RouterLink>
         <RouterLink to="/saved" class="quick-tile">
           <strong>Gespeicherte Notizen</strong>
           <span>Lokale Merkliste im Browser</span>
         </RouterLink>
         <RouterLink to="/stats" class="quick-tile">
-          <strong>Statistik &amp; Prognose</strong>
+          <strong>Statistik</strong>
           <span>Klassenauswertung per WebAssembly</span>
         </RouterLink>
       </nav>

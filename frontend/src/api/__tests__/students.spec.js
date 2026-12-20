@@ -12,7 +12,7 @@ import {
 describe('students (Mock)', () => {
   it('filtert nach Klasse und paginiert', async () => {
     const res = await listStudents({ class: '10a', limit: 1 })
-    expect(res.total).toBe(3)
+    expect(res.total).toBe(4)
     expect(res.items).toHaveLength(1)
   })
 

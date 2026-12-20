@@ -155,6 +155,46 @@ onMounted(load)
         </div>
       </section>
 
+      <section
+        v-if="student.absences?.length"
+        class="card absences"
+        aria-labelledby="absences-heading"
+      >
+        <h2 id="absences-heading">Fehltage im Klassenbuch</h2>
+        <div class="table-wrapper">
+          <table>
+            <caption class="sr-only">
+              Fehlzeiten von
+              {{
+                student.name
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Datum</th>
+                <th scope="col">Std.</th>
+                <th scope="col">Fach</th>
+                <th scope="col">Status</th>
+                <th scope="col">Notiz</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="(a, i) in student.absences"
+                :key="`${a.date}-${a.period}-${i}`"
+                data-test="absence-row"
+              >
+                <td>{{ formatDateDe(a.date) }}</td>
+                <td>{{ a.period }}</td>
+                <td>{{ a.subject }}</td>
+                <td><StatusBadge :status="a.status" /></td>
+                <td>{{ a.note || '–' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       <section class="card entries">
         <h2>Schüler-Einträge</h2>
 

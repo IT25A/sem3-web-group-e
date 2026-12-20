@@ -196,6 +196,14 @@ let mockStudents = [
     email: 'noah@schule.de',
     status: 'anwesend',
   },
+  {
+    id: 19,
+    name: 'Hans Meyer',
+    class: '10a',
+    birthdate: '2010-09-09',
+    email: 'schueler@schule.de',
+    status: 'anwesend',
+  },
 ]
 
 /**

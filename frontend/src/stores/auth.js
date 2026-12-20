@@ -35,6 +35,26 @@ export const authState = reactive(loadInitialState())
 export const isAuthenticated = computed(() => Boolean(authState.token))
 
 /**
+ * Rolle des angemeldeten Benutzers (`Lehrer`, `Sekretariat`, `Schueler`) oder `null`.
+ * @type {import('vue').ComputedRef<string | null>}
+ */
+export const userRole = computed(() => authState.user?.role ?? null)
+
+/**
+ * `true` für Lehrkräfte: dürfen Klassenbuch, Anwesenheit und Termine bearbeiten.
+ * @type {import('vue').ComputedRef<boolean>}
+ */
+export const isTeacher = computed(() => userRole.value === 'Lehrer')
+
+/**
+ * `true` für Lehrkräfte und Sekretariat: dürfen Klassen und Schüler pflegen.
+ * @type {import('vue').ComputedRef<boolean>}
+ */
+export const canManageSchool = computed(
+  () => userRole.value === 'Lehrer' || userRole.value === 'Sekretariat',
+)
+
+/**
  * Speichert eine gültige Benutzersitzung im State und im LocalStorage.
  * @param {{user: AuthUser, token: string}} session Sitzungsdaten aus Login/Registrierung
  */

@@ -1,0 +1,27 @@
+# Dateien, die nicht ins Image gehören (Vorlage: IT25A/deploy-workflows templates/.dockerignore).
+.git
+.github
+**/node_modules
+**/dist
+**/build
+**/coverage
+*.log
+# Lokale Konfiguration und Secrets gehören nie in ein Image
+**/.env
+**/.env.*
+!**/.env.example
+# Lokale SQLite-Dateien (die echte Datenbank liegt im Volume auf dem Server)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+# Nicht benötigte Projektteile
+my-nest-api
+Datenbank
+shared
+docs
+data
+*.md
+image*.png

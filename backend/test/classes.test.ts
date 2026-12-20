@@ -20,7 +20,7 @@ describe('GET /api/classes', () => {
       ['7a', '10c'],
     )
     const tenA = res.body.find((c: { name: string }) => c.name === '10a')
-    assert.equal(tenA.studentCount, 3)
+    assert.equal(tenA.studentCount, 4)
   })
 })
 
@@ -51,7 +51,7 @@ describe('GET /api/classes/:id/students', () => {
     const tenA = classes.body.find((c: { name: string }) => c.name === '10a')
     const res = await api.call(`/classes/${tenA.id}/students`)
     assert.equal(res.status, 200)
-    assert.equal(res.body.total, 3)
+    assert.equal(res.body.total, 4)
     assert.ok(res.body.items.every((s: { class: string }) => s.class === '10a'))
   })
 

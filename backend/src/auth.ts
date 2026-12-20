@@ -86,7 +86,7 @@ export function toPublicUser(
  */
 export function requireAuth(db: Db, roles: readonly Role[] = []): RequestHandler {
   const findUser = db.prepare(
-    `SELECT u.id, u.name, u.email, u.subject, u.role
+    `SELECT u.id, u.name, u.email, u.subject, u.role, u.student_id AS studentId
      FROM sessions s JOIN users u ON u.id = s.user_id
      WHERE s.token = ? AND s.created_at > datetime('now', '-7 days')`,
   )

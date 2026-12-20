@@ -153,4 +153,75 @@ describe('Live API Contract (VITE_USE_MOCK=false)', () => {
       }),
     )
   })
+
+  it('ruft Klassen-, Klassenbuch- und Kalender-Endpoints gemäß Contract auf', async () => {
+    const fetchMock = mockFetchOk({})
+    vi.stubGlobal('fetch', fetchMock)
+    const { setSession } = await import('../../stores/auth')
+    const classes = await import('../classes')
+    const lessons = await import('../lessons')
+    const calendar = await import('../calendar')
+    setSession({
+      token: 'bearer-xyz',
+      user: { name: 'Max', email: 'max@schule.de', subject: 'Mathe', role: 'Lehrer' },
+    })
+    const auth = { headers: expect.objectContaining({ Authorization: 'Bearer bearer-xyz' }) }
+    const expectCall = (path, method, body) =>
+      expect(fetchMock).toHaveBeenLastCalledWith(
+        `http://localhost:3000/api${path}`,
+        expect.objectContaining({
+          method,
+          ...auth,
+          ...(body !== undefined && { body: JSON.stringify(body) }),
+        }),
+      )
+
+    await classes.listClasses()
+    expectCall('/classes', 'GET')
+    await classes.createClass('7d')
+    expectCall('/classes', 'POST', { name: '7d' })
+    await classes.listClassStudents(3, { name: 'an', status: '' })
+    expectCall('/classes/3/students?page=1&limit=100&name=an', 'GET')
+    const student = { name: 'Lisa', birthdate: '2013-01-01' }
+    await classes.addClassStudent(3, student)
+    expectCall('/classes/3/students', 'POST', student)
+    await classes.deleteClass(13)
+    expectCall('/classes/13', 'DELETE')
+    const { getApiHealth } = await import('../health')
+    await getApiHealth()
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      'http://localhost:3000/api/health',
+      expect.objectContaining({ method: 'GET' }),
+    )
+
+    await lessons.listLessons({ classId: 10, date: '2026-12-11', subject: '' })
+    expectCall('/lessons?classId=10&date=2026-12-11', 'GET')
+    await lessons.getLesson(1)
+    expectCall('/lessons/1', 'GET')
+    const lesson = { classId: 10, subject: 'Physik', date: '2026-12-15', topic: 'Optik' }
+    await lessons.createLesson(lesson)
+    expectCall('/lessons', 'POST', lesson)
+    await lessons.updateLesson(7, lesson)
+    expectCall('/lessons/7', 'PUT', lesson)
+    await lessons.setAttendance(7, { studentId: 8, status: 'krank' })
+    expectCall('/lessons/7/attendance', 'PUT', { studentId: 8, status: 'krank' })
+    await lessons.deleteLesson(7)
+    expectCall('/lessons/7', 'DELETE')
+
+    await calendar.getCalendar({ classId: 10, studentId: '', from: '2026-12-01', to: '2026-12-31' })
+    expectCall('/calendar?classId=10&from=2026-12-01&to=2026-12-31', 'GET')
+    const meeting = {
+      classId: 10,
+      studentId: 2,
+      kind: 'Elternsprechtag',
+      date: '2027-01-14',
+      title: 'Gespräch',
+    }
+    await calendar.createAppointment(meeting)
+    expectCall('/appointments', 'POST', meeting)
+    await calendar.updateAppointment(4, meeting)
+    expectCall('/appointments/4', 'PUT', meeting)
+    await calendar.deleteAppointment(4)
+    expectCall('/appointments/4', 'DELETE')
+  })
 })

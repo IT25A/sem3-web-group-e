@@ -114,6 +114,8 @@ export interface AuthUser {
   email: string
   subject: string
   role: Role
+  /** Verknüpfter Schülerdatensatz (nur bei Schülerkonten). */
+  studentId: number | null
 }
 
 /** Öffentliches Profil in API-Antworten (ohne ID und Passwort-Hash). */
@@ -123,4 +125,51 @@ export interface PublicUser {
   subject: string
   role: Role
   class?: string
+}
+
+export type AppointmentKind = 'Elternsprechtag' | 'Klassentermin'
+
+export interface AppointmentInput {
+  classId: number | null
+  studentId: number | null
+  kind: AppointmentKind
+  date: string
+  startTime: string
+  endTime: string
+  title: string
+  note: string
+}
+
+export interface Appointment {
+  id: number
+  classId: number
+  className: string
+  studentId: number | null
+  studentName: string | null
+  teacher: string | null
+  kind: AppointmentKind
+  date: string
+  startTime: string
+  endTime: string
+  title: string
+  note: string
+}
+
+/** Ein Eintrag im Kalender: Fehltag eines Schülers oder Termin (Elternsprechtag/Klassentermin). */
+export interface CalendarEvent {
+  id: string
+  type: 'absence' | 'appointment'
+  kind: 'Fehlzeit' | AppointmentKind
+  date: string
+  startTime: string
+  endTime: string
+  title: string
+  note: string
+  className: string
+  studentId: number | null
+  studentName: string | null
+  /** Nur bei Fehlzeiten: Anwesenheitsstatus bzw. `null` bei manuellen Fehlzeit-Einträgen. */
+  status: StudentStatus | null
+  /** Nur bei Terminen: ID zum Bearbeiten/Löschen. */
+  appointmentId: number | null
 }

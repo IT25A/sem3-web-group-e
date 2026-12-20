@@ -22,7 +22,7 @@ describe('GET /api/students (Pagination + Filter)', () => {
   it('liefert die Seed-Daten der Frontend-Mocks paginiert', async () => {
     const res = await api.call('/students?page=2&limit=5')
     assert.equal(res.status, 200)
-    assert.equal(res.body.total, 18)
+    assert.equal(res.body.total, 19)
     assert.equal(res.body.totalPages, 4)
     assert.equal(res.body.page, 2)
     assert.deepEqual(
@@ -38,7 +38,7 @@ describe('GET /api/students (Pagination + Filter)', () => {
     const byClass = await api.call('/students?class=10a')
     assert.deepEqual(
       byClass.body.items.map((s: { name: string }) => s.name),
-      ['Emilia Richter', 'Anna Müller', 'Jürgen Weiß'],
+      ['Emilia Richter', 'Anna Müller', 'Jürgen Weiß', 'Hans Meyer'],
     )
     const byStatus = await api.call('/students?status=krank')
     assert.equal(byStatus.body.total, 2)
@@ -75,19 +75,19 @@ describe('GET /api/students/stats', () => {
   it('berechnet die Kennzahlen aus der Datenbank', async () => {
     const res = await api.call('/students/stats')
     assert.equal(res.status, 200)
-    assert.equal(res.body.total, 18)
+    assert.equal(res.body.total, 19)
     assert.equal(res.body.notPresent, 7)
     assert.deepEqual(res.body.perStatus, {
-      anwesend: 11,
+      anwesend: 12,
       krank: 2,
       entschuldigt: 4,
       unentschuldigt: 1,
     })
-    assert.equal(res.body.perClass['10a'], 3)
+    assert.equal(res.body.perClass['10a'], 4)
     assert.equal(Object.keys(res.body.perClass)[0], '7b')
     assert.deepEqual(
       res.body.latest.map((s: { id: number }) => s.id),
-      [18, 17, 16, 15, 14],
+      [19, 18, 17, 16, 15],
     )
   })
 })
@@ -118,10 +118,10 @@ describe('Schüler anlegen, ändern, löschen', () => {
   it('POST legt den Schüler persistent an (201 + Location)', async () => {
     const res = await api.call('/students', { method: 'POST', body: newStudent, token })
     assert.equal(res.status, 201)
-    assert.equal(res.body.id, 19)
-    assert.equal(res.headers.get('location'), '/api/students/19')
-    assert.equal((await api.call('/students/19')).body.name, 'Lisa Neu')
-    assert.equal((await api.call('/students/stats')).body.total, 19)
+    assert.equal(res.body.id, 20)
+    assert.equal(res.headers.get('location'), '/api/students/20')
+    assert.equal((await api.call('/students/20')).body.name, 'Lisa Neu')
+    assert.equal((await api.call('/students/stats')).body.total, 20)
   })
 
   it('POST validiert Felder und verlangt eine existierende Klasse (400)', async () => {

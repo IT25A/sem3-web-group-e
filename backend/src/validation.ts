@@ -1,5 +1,7 @@
 import { validationError } from './errors.ts'
 import type {
+  AppointmentInput,
+  AppointmentKind,
   AttendanceInput,
   EntryInput,
   EntryType,
@@ -225,6 +227,73 @@ export function parseAttendance(body: unknown): AttendanceInput {
   if (!isStatus(status)) errors.push(`Status muss einer von ${STUDENT_STATUSES.join(', ')} sein.`)
   if (errors.length || !isStatus(status)) throw validationError(errors)
   return { studentId, status, note: clean(raw.note) }
+}
+
+const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/
+export const APPOINTMENT_KINDS: readonly AppointmentKind[] = ['Elternsprechtag', 'Klassentermin']
+
+/**
+ * Validiert den Body eines Termins (POST/PUT /appointments).
+ * Ein Elternsprechtag gehört immer zu einem Schüler, ein Klassentermin gilt für die ganze Klasse.
+ * @param body Request-Body
+ * @returns Bereinigte Daten; `classId` ist `null`, wenn sie fehlt
+ * @throws {HttpError} 400 bei ungültigen Feldern
+ */
+export function parseAppointment(body: unknown): AppointmentInput {
+  const raw = asRecord(body)
+  const kind = clean(raw.kind) || 'Klassentermin'
+  const classId = raw.classId === undefined ? null : Number(raw.classId)
+  const studentId = raw.studentId === undefined || raw.studentId === null ? null : Number(raw.studentId)
+  const data = {
+    date: clean(raw.date),
+    startTime: clean(raw.startTime),
+    endTime: clean(raw.endTime),
+    title: clean(raw.title),
+    note: clean(raw.note),
+  }
+  const errors: string[] = []
+  if (!(APPOINTMENT_KINDS as readonly string[]).includes(kind)) {
+    errors.push(`Art muss einer von ${APPOINTMENT_KINDS.join(', ')} sein.`)
+  }
+  if (classId !== null && (!Number.isInteger(classId) || classId < 1)) {
+    errors.push('classId muss eine positive Ganzzahl sein.')
+  }
+  if (studentId !== null && (!Number.isInteger(studentId) || studentId < 1)) {
+    errors.push('studentId muss eine positive Ganzzahl sein.')
+  }
+  if (kind === 'Elternsprechtag' && studentId === null) {
+    errors.push('Ein Elternsprechtag braucht einen Schüler (studentId).')
+  }
+  if (kind === 'Klassentermin' && studentId !== null) {
+    errors.push('Ein Klassentermin gilt für die ganze Klasse und darf keinen Schüler enthalten.')
+  }
+  if (data.title.length < 2) errors.push('Titel muss mindestens 2 Zeichen lang sein.')
+  if (!isIsoDate(data.date)) errors.push('Datum muss im Format YYYY-MM-DD vorliegen.')
+  if (data.startTime && !TIME_REGEX.test(data.startTime)) errors.push('Beginn muss im Format HH:MM vorliegen.')
+  if (data.endTime && !TIME_REGEX.test(data.endTime)) errors.push('Ende muss im Format HH:MM vorliegen.')
+  if (data.endTime && !data.startTime) errors.push('Ein Ende braucht auch einen Beginn.')
+  if (data.startTime && data.endTime && data.endTime < data.startTime) {
+    errors.push('Das Ende darf nicht vor dem Beginn liegen.')
+  }
+  if (errors.length) throw validationError(errors)
+  return { ...data, classId, studentId, kind: kind as AppointmentKind }
+}
+
+/**
+ * Liest den optionalen Zeitraum (`from`, `to`) einer Kalenderabfrage.
+ * @param query Express-Query
+ * @returns Grenzen als `YYYY-MM-DD` (`undefined` = offen)
+ * @throws {HttpError} 400 bei ungültigem Datum oder wenn `from` nach `to` liegt
+ */
+export function parseRange(query: Record<string, unknown>): { from?: string; to?: string } {
+  const from = queryString(query.from)
+  const to = queryString(query.to)
+  const errors: string[] = []
+  if (from !== undefined && !isIsoDate(from)) errors.push('from muss im Format YYYY-MM-DD vorliegen.')
+  if (to !== undefined && !isIsoDate(to)) errors.push('to muss im Format YYYY-MM-DD vorliegen.')
+  if (!errors.length && from && to && from > to) errors.push('from darf nicht nach to liegen.')
+  if (errors.length) throw validationError(errors)
+  return { from, to }
 }
 
 /**

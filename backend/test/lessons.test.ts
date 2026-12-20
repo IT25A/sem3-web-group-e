@@ -51,7 +51,7 @@ describe('GET /api/lessons/:id', () => {
     const created = await api.call('/lessons', { method: 'POST', token, body: newLesson })
     const res = await api.call(`/lessons/${created.body.id}`)
     assert.equal(res.status, 200)
-    assert.equal(res.body.attendance.length, 3)
+    assert.equal(res.body.attendance.length, 4)
     assert.ok(res.body.attendance.every((a: { status: null }) => a.status === null))
 
     const seeded = await api.call('/lessons/1')

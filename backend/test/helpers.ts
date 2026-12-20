@@ -22,12 +22,13 @@ export interface TestApi {
 
 /**
  * Startet die komplette API gegen eine frische In-Memory-Datenbank mit Demo-Daten auf einem freien Port.
+ * @param options `staticDir`: optional ein Verzeichnis mit gebautem Frontend
  * @returns Hilfsobjekt zum Aufrufen der API, Anmelden und Beenden
  */
-export async function startApi(): Promise<TestApi> {
+export async function startApi(options: { staticDir?: string } = {}): Promise<TestApi> {
   const db = openDb(':memory:')
   seedIfEmpty(db)
-  const server = createApp(db).listen(0, '127.0.0.1')
+  const server = createApp(db, options).listen(0, '127.0.0.1')
   await once(server, 'listening')
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`
 

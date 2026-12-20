@@ -2,7 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { isAuthenticated } from '../stores/auth'
 
 /**
- * Routen gemäß docs/requirements-matrix.md (12 Unterseiten + 404-Fallback).
+ * Routen gemäß docs/requirements-matrix.md (15 Unterseiten + 404-Fallback).
  * `meta.requiresAuth` markiert geschützte Seiten (Guard unten).
  */
 export const routes = [
@@ -47,6 +47,24 @@ export const routes = [
     name: 'student-edit',
     component: () => import('../views/StudentFormView.vue'),
     meta: { title: 'Schüler bearbeiten', requiresAuth: true },
+  },
+  {
+    path: '/classes',
+    name: 'classes',
+    component: () => import('../views/ClassesView.vue'),
+    meta: { title: 'Klassen' },
+  },
+  {
+    path: '/classbook',
+    name: 'classbook',
+    component: () => import('../views/ClassbookView.vue'),
+    meta: { title: 'Klassenbuch', requiresAuth: true },
+  },
+  {
+    path: '/calendar',
+    name: 'calendar',
+    component: () => import('../views/CalendarView.vue'),
+    meta: { title: 'Kalender', requiresAuth: true },
   },
   {
     path: '/saved',

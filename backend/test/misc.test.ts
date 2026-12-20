@@ -71,7 +71,7 @@ describe('Seed', () => {
     assert.equal(seedIfEmpty(db), true)
     assert.equal(seedIfEmpty(db), false)
     const { n } = db.prepare('SELECT COUNT(*) AS n FROM students').get() as { n: number }
-    assert.equal(n, 18)
+    assert.equal(n, 19)
     db.close()
   })
 })

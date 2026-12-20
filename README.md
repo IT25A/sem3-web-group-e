@@ -12,7 +12,7 @@ SchulKompass ist eine webbasierte Schülerverwaltung für die Sekundarstufe I (K
 - `backend/` – HTTP Web-API (**Express 5 + SQLite (better-sqlite3), TypeScript**, REST)
 - `docs/` – Projektdokumentation & Prüfungsvorbereitung:
   - [`docs/vorbereitung.md`](./docs/vorbereitung.md) – Vollständige Prüfungs-Checkliste (Kano-Modell) & Zeitplan
-  - [`docs/requirements-matrix.md`](./docs/requirements-matrix.md) – Contract-First-Matrix (9 Endpoints ↔ 12 Unterseiten)
+  - [`docs/requirements-matrix.md`](./docs/requirements-matrix.md) – Contract-First-Matrix (Endpoints ↔ 15 Unterseiten)
   - [`docs/architecture.md`](./docs/architecture.md) – Architektur, Datenmodell, Auth, Pagination/Filter, ADRs
   - [`docs/code-style.md`](./docs/code-style.md) – Code-Style, Pflicht-Doc-Kommentare, HTML/CSS/JS-Standards, Tests
   - [`docs/team-workflow.md`](./docs/team-workflow.md) – Git-Workflow, Aufgabenverteilung & Abnahme-Konventionen
@@ -21,9 +21,11 @@ SchulKompass ist eine webbasierte Schülerverwaltung für die Sekundarstufe I (K
 - `.github/` – Pull-Request-Checkliste
 
 ## Funktionsumfang (Frontend)
-- **12 Unterseiten + 404-Fallback:** Startseite (Dashboard), Schülerliste, Detailansicht, Anlegen/Bearbeiten, Statistik (inkl. WebAssembly-Auswertung), lokale Notizen, Login, Registrierung, Profil, Info (API-Status) und Impressum (siehe [`docs/requirements-matrix.md`](./docs/requirements-matrix.md)).
-- **Schüler-CRUD & Einträge:** Schüler anlegen, anzeigen, bearbeiten und löschen sowie Schüler-Einträge (Fehlzeit, Note, Bemerkung) erfassen; Liste mit Pagination und 3 kombinierbaren Filtern (Name, Klasse, Anwesenheit) inkl. Filter-Reset und Race-Condition-Schutz.
-- **WebAssembly-Analyse:** Klassenverteilungs-Kennzahlen (Mittelwert, Standardabweichung, Gini-Balance-Score) und interaktive Monte-Carlo-Anwesenheitsprognose über das kompilierte WebAssembly-Modul (`frontend/src/wasm/stats.wasm`, mit JS-Fallback).
+- **15 Unterseiten + 404-Fallback:** Startseite (Dashboard), Schülerliste, Detailansicht, Anlegen/Bearbeiten, Klassen, Klassenbuch, Kalender, Statistik (inkl. WebAssembly-Auswertung), lokale Notizen, Login, Registrierung, Profil, Info (API-Status) und Impressum (siehe [`docs/requirements-matrix.md`](./docs/requirements-matrix.md)).
+- **Schüler-CRUD & Einträge:** Schüler anlegen, anzeigen, bearbeiten und löschen sowie Schüler-Einträge (Fehlzeit, Note, Bemerkung) erfassen; Liste mit Pagination und 3 kombinierbaren Filtern (Name, Klasse, Anwesenheit) inkl. Filter-Reset und Race-Condition-Schutz. Die Detailseite zeigt zusätzlich die Fehltage aus dem Klassenbuch.
+- **Klassen & Klassenbuch:** Klassen anlegen, Schüler einer Klasse auflisten und hinzufügen; pro Klasse und Tag Unterrichtsstunden mit Fach, Thema und Hausaufgabe erfassen/bearbeiten/löschen sowie die Anwesenheit pro Stunde und Schüler erfassen (nur Lehrkräfte).
+- **Kalender** (leichtgewichtig mit [vanilla-calendar-pro](https://github.com/uvarov-frontend/vanilla-calendar-pro), ohne Abhängigkeiten, Dark-/Light-Mode): Lehrkräfte und Sekretariat sehen die Fehltage aller Schüler einer Klasse sowie Elternsprechtage und Klassentermine (filterbar nach Klasse und Schüler); Lehrkräfte legen Termine an, bearbeiten und löschen sie. **Schüler sehen nur ihre eigenen Fehltage, ihre eigenen Elternsprechtage und die Klassentermine ihrer Klasse.** Eine Monatstabelle dient als barrierefreie Alternative zur Grafik.
+- **WebAssembly-Analyse:** Klassenverteilungs-Kennzahlen (Mittelwert, Standardabweichung, Gini-Balance-Score) über das kompilierte WebAssembly-Modul (`frontend/src/wasm/stats.wasm`, mit JS-Fallback).
 - **Lokale Persistenz & Auth:** Notizen-CRUD (inkl. Kategorie-Filter) und Dark-Mode-Einstellung im `localStorage`, globaler Theme-Toggle im Header, Toast-Feedback und Authentifizierung mit geschützten Routen (`requiresAuth`).
 - **Design, Animationen & Barrierefreiheit:** Einheitliches Designsystem (Light-/Dark-Mode, `color-scheme`), Seiten-/Listen-Animationen mit `prefers-reduced-motion`, WCAG-AA-Kontrastvariablen, Skip-Link, sichtbarer Tastaturfokus, ARIA-Attribute, mobiles Navigationsmenü und responsive Layouts.
 
@@ -41,9 +43,9 @@ npm run dev        # API mit Auto-Reload auf http://localhost:3000/api (TypeScri
 npm start          # API ohne Reload
 npm run typecheck  # TypeScript-Prüfung (tsc --noEmit)
 ```
-Beim ersten Start wird `data/Klassenbuch.db` (SQLite) angelegt und mit Demo-Daten befüllt (Klassen 7a–10c, 18 Schüler, Einträge, Unterrichtsstunden, 3 Demo-Konten). Konfiguration über Umgebungsvariablen: `PORT` (3000), `DB_FILE`, `CORS_ORIGIN` (Komma-getrennt, Standard: Vite-Dev/Preview), `SEED_DEMO_DATA=false` (kein Seeding).
+Beim ersten Start wird `data/Klassenbuch.db` (SQLite) angelegt und mit Demo-Daten befüllt (Klassen 7a–10c, 19 Schüler, Einträge, Unterrichtsstunden, Termine, 3 Demo-Konten). Konfiguration über Umgebungsvariablen: `PORT` (3000), `DB_FILE`, `CORS_ORIGIN` (Komma-getrennt, Standard: Vite-Dev/Preview), `STATIC_DIR` (gebautes Frontend mit ausliefern), `SEED_DEMO_DATA=false` (kein Seeding).
 
-**Demo-Konten (Backend):** `lehrer@schule.de` / `schulkompass123` (Lehrer), `sekretariat@schule.de` / `schulkompass321` (Sekretariat), `schueler@schule.de` / `schulkompass` (Schüler, nur Lesezugriff).
+**Demo-Konten (Backend):** `lehrer@schule.de` / `schulkompass123` (Lehrer), `sekretariat@schule.de` / `schulkompass321` (Sekretariat), `schueler@schule.de` / `schulkompass` (Schüler Hans Meyer, 10a; nur Lesezugriff, sieht im Kalender nur eigene Daten).
 
 ### Frontend (`frontend/`)
 ```bash
@@ -57,8 +59,20 @@ npm run format:check # Code-Formatierung prüfen (Prettier)
 ```
 
 **Mock-Modus & Demo-Zugang:**
-- Das Frontend läuft standardmäßig mit lokalen Mock-Daten (`VITE_USE_MOCK=true`). Zum Umschalten auf die echte Web-API kann [`frontend/.env.example`](./frontend/.env.example) nach `frontend/.env` kopiert und `VITE_USE_MOCK=false` (sowie `VITE_API_BASE_URL`) gesetzt werden.
-- **Demo-Login (im Mock-Modus):** `lehrer@schule.de` / `schulkompass123` (Alternativ ist eine neue Registrierung unter `/register` möglich).
+- Das Frontend läuft standardmäßig mit lokalen Mock-Daten (`VITE_USE_MOCK=true`). Zum Umschalten auf die echte Web-API kann [`frontend/.env.example`](./frontend/.env.example) nach `frontend/.env` kopiert und `VITE_USE_MOCK=false` (sowie `VITE_API_BASE_URL`) gesetzt werden. Der Mock enthält dieselben Demo-Daten wie das Backend (inkl. Klassen, Klassenbuch und Kalender).
+- **Demo-Logins (im Mock-Modus):** `lehrer@schule.de` / `schulkompass123`, `sekretariat@schule.de` / `schulkompass321`, `schueler@schule.de` / `schulkompass` (Alternativ ist eine neue Registrierung unter `/register` möglich).
+
+### Deployment (Docker, IT25A-Plattform)
+Ein einziger Container liefert unter Port 3000 die REST-API (`/api`) und das gebaute Frontend (SPA-Fallback) aus; die SQLite-Datei liegt im Volume `/data`.
+```bash
+docker build -t schulkompass .
+docker run --rm -p 3000:3000 -v schulkompass-data:/data schulkompass   # http://localhost:3000
+```
+- [`Dockerfile`](./Dockerfile): 3 Stages (Frontend bauen → Backend-Abhängigkeiten → schlankes Laufzeit-Image, läuft als User `node`, Healthcheck auf `/api/health`, sauberes Beenden per `SIGTERM`).
+- [`app.it25a.yml`](./app.it25a.yml): ein Service `app` auf `https://<alias>.apps.it25a.de` mit Volume `data:/data` (SQLite überlebt Updates).
+- [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml): unverändert aus `IT25A/deploy-workflows`; jeder Push auf `main` deployt, jeder Pull Request bekommt eine Preview.
+- **Noch manuell zu tun:** (1) Repository in `IT25A` öffentlich stellen, (2) per Formular in [`IT25A/apps-registry`](https://github.com/IT25A/apps-registry/issues/new/choose) registrieren (Alias, Titel, Beschreibung) und auf den Merge warten, (3) nach dem ersten Build das Paket unter `https://github.com/orgs/IT25A/packages` auf *Public* stellen und den Deploy-Job wiederholen.
+- Hinweis: Die Demo-Daten werden beim ersten Start in die leere Datenbank geschrieben. Danach gilt die Datenbank im Volume; Änderungen am Seed (`backend/src/seed.ts`) wirken nur bei einer neuen, leeren Datenbank.
 
 ### Tests & Coverage (Ziel: ≥ 30 % Line-Coverage)
 ```bash

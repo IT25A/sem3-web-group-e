@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/IT25A/deploy-workflows/main/schema/it25a.schema.json
+# SchulKompass: ein Container (Express-API + gebautes Vue-Frontend) unter
+#   https://<alias>.apps.it25a.de        -> Frontend
+#   https://<alias>.apps.it25a.de/api    -> REST-API
+version: 1
+services:
+  app:
+    build: .
+    port: 3000
+    route: { host: "@" }
+    volumes: ["data:/data"]          # SQLite-Datei überlebt Updates (Ordner gehört dem User "node", siehe Dockerfile)
+    environment:
+      DB_FILE: /data/Klassenbuch.db

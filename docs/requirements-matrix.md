@@ -55,7 +55,7 @@ Zusätzlich zu den 9 Schüler-/Auth-Endpoints bietet das Backend das Klassenbuch
 
 ---
 
-## 2. Frontend-Unterseiten / Routen (Ziel: 12 Unterseiten für 3 Pers. · Basis-Minimum: 6)
+## 2. Frontend-Unterseiten / Routen (Ziel: 12 Unterseiten für 3 Pers. · Basis-Minimum: 6 · umgesetzt: 15)
 
 > **Leistungsmerkmale:** 12 Unterseiten · 9 API-Interaktionen · min. 1 Formular (> 3 Felder) mit Submit-Logik · CRUD mit IndexedDB / LocalStorage / SessionStorage.
 
@@ -70,17 +70,20 @@ Zusätzlich zu den 9 Schüler-/Auth-Endpoints bietet das Backend das Klassenbuch
 | 7 | `/students/:id/edit` | Schüler bearbeiten (Auth) | #4, #6 | Formular (5 Felder) | Person B | ✅ |
 | 8 | `/saved` | Lokale Notizen (Erstellen, Lesen, Ändern, Löschen) | – | Client-Storage CRUD (`localStorage`, Schlüssel `schulkompass.notes`), Formular (3 Felder) | Person C | ✅ |
 | 9 | `/profile` | Benutzerprofil (Auth), Dark-Mode-Einstellung (synchron mit Header-Toggle), Logout | – | Theme in `localStorage` (`schulkompass.theme`) | Person C | ✅ |
-| 10 | `/stats` | Auswertung: Schüler pro Klasse (Balkendiagramm), Anwesenheit, WebAssembly-Monte-Carlo-Prognose | #9 | – | Person C | ✅ |
-| 11 | `/about` | Info zum Projekt, API-Status (online/offline) | #3 | – | Person C | ✅ |
+| 10 | `/stats` | Auswertung: Schüler pro Klasse (Balkendiagramm), Anwesenheit, WebAssembly-Klassenanalyse | #9 | – | Person C | ✅ |
+| 11 | `/about` | Info zum Projekt, API-Status (online/offline via `GET /health`) | `GET /health` | – | Person C | ✅ |
 | 12 | `/imprint` | Impressum | – | – | Person B / C | ✅ |
+| 13 | `/classes` | Klassen anlegen/löschen (leer), Schüler einer Klasse auflisten und hinzufügen | `GET/POST /classes`, `DELETE /classes/:id`, `GET/POST /classes/:id/students` | Formular (3 Felder) | Person A / B | ✅ |
+| 14 | `/classbook` | Klassenbuch: Stunden einer Klasse/eines Tages, Eintrag erstellen/bearbeiten/löschen, Anwesenheit je Stunde (Auth, Lehrer) | `GET/POST /lessons`, `GET/PUT/DELETE /lessons/:id`, `PUT /lessons/:id/attendance` | Formular (5 Felder) | Person A / B | ✅ |
+| 15 | `/calendar` | Kalender (vanilla-calendar-pro): Fehltage, Elternsprechtage, Klassentermine; Lehrer legen Termine an; Schüler sehen nur Eigenes (Auth) | `GET /calendar`, `POST/PUT/DELETE /appointments` | Formular (8 Felder) | Person A / B | ✅ |
 
-> Zusätzlich: `/:pathMatch(.*)*` → 404-Seite. Geschützte Routen (`requiresAuth`): `/students/new`, `/students/:id/edit`, `/profile`.
+> Zusätzlich: `/:pathMatch(.*)*` → 404-Seite. Geschützte Routen (`requiresAuth`): `/students/new`, `/students/:id/edit`, `/profile`, `/classbook`, `/calendar`.
 
 ---
 
 ## 3. Abnahme-Check (vor letztem Commit auf `main`)
-- [ ] **100 % Endpoint-Abdeckung:** Jeder der 9 Endpoints oben hat mindestens eine echte Frontend-Seite eingetragen und funktioniert end-to-end (Frontend ✅, Backend-E2E ⬜).
-- [ ] **9+ API-Interaktionen:** Mindestens 9 verschiedene API-Interaktionen im Frontend umgesetzt (Frontend ✅, Backend-E2E ⬜).
-- [x] **12 Unterseiten:** Alle 12 Routen der SPA sind erreichbar, verlinkt und fehlerfrei (inkl. sinnvollem 404-Fallback).
-- [ ] **Filter & Pagination:** Ein Datensatz unterstützt Pagination + Filterung nach mindestens **3 Eigenschaften** über API & UI (Frontend ✅, Backend ⬜).
+- [x] **100 % Endpoint-Abdeckung:** Jeder Endpoint (die 9 oben, alle Klassenbuch-/Kalender-Endpoints unten und `GET /health`) wird von mindestens einer Frontend-Seite genutzt. Ende-zu-Ende gegen das echte Backend im Browser geprüft; die Aufrufe sind zusätzlich in `frontend/src/api/__tests__/liveContract.spec.js` abgesichert.
+- [x] **9+ API-Interaktionen:** Über 30 verschiedene API-Interaktionen im Frontend umgesetzt.
+- [x] **15 Unterseiten (Minimum 12):** Alle Routen der SPA sind erreichbar, verlinkt und fehlerfrei (inkl. sinnvollem 404-Fallback).
+- [x] **Filter & Pagination:** `GET /students` unterstützt Pagination + Filterung nach 3 Eigenschaften (Klasse, Name, Status) über API & UI.
 - [x] **Formular & Storage:** Mindestens 1 Formular mit **> 3 Feldern** + Submit-Logik und vollständiges **CRUD** auf LocalStorage/SessionStorage/IndexedDB verifiziert.

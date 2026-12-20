@@ -1,8 +1,11 @@
 import cors from 'cors'
 import express from 'express'
+import { resolve } from 'node:path'
 import type { ErrorRequestHandler, Express } from 'express'
 import { HttpError, notFound } from './errors.ts'
+import { appointmentsRouter } from './routes/appointments.ts'
 import { authRouter } from './routes/auth.ts'
+import { calendarRouter } from './routes/calendar.ts'
 import { classesRouter } from './routes/classes.ts'
 import { lessonsRouter } from './routes/lessons.ts'
 import { studentsRouter } from './routes/students.ts'
@@ -10,6 +13,8 @@ import { createStudentsRepo } from './studentsRepo.ts'
 import type { Db } from './types.ts'
 
 export interface AppOptions {
+  /** Verzeichnis mit dem gebauten Frontend (`index.html`); wird dann mit SPA-Fallback ausgeliefert. */
+  staticDir?: string
   /** Erlaubte Browser-Origins (CORS); Standard: Vite-Dev- und Preview-Server. */
   corsOrigins?: string[]
   /** Unerwartete Fehler auf der Konsole ausgeben (in Tests aus). */
@@ -67,9 +72,21 @@ export function createApp(db: Db, options: AppOptions = {}): Express {
   app.use('/api/students', studentsRouter(db, repo))
   app.use('/api/classes', classesRouter(db, repo))
   app.use('/api/lessons', lessonsRouter(db))
+  app.use('/api/appointments', appointmentsRouter(db))
+  app.use('/api/calendar', calendarRouter(db))
   app.use('/api', () => {
     throw notFound('Endpoint nicht gefunden')
   })
+
+  if (options.staticDir) {
+    const indexFile = resolve(options.staticDir, 'index.html')
+    app.use(express.static(options.staticDir))
+    // SPA-Fallback: Vue-Router-Pfade (z. B. /students/3) liefern index.html.
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') return next()
+      res.sendFile(indexFile)
+    })
+  }
 
   app.use(createErrorHandler(options.logErrors ?? false))
   return app

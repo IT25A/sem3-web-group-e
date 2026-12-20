@@ -88,6 +88,9 @@ onMounted(() => {
         <div class="nav-links">
           <RouterLink to="/">Start</RouterLink>
           <RouterLink to="/students">Schüler</RouterLink>
+          <RouterLink to="/classes">Klassen</RouterLink>
+          <RouterLink v-if="isAuthenticated" to="/classbook">Klassenbuch</RouterLink>
+          <RouterLink v-if="isAuthenticated" to="/calendar">Kalender</RouterLink>
           <RouterLink to="/saved">Gespeichert</RouterLink>
           <RouterLink to="/stats">Statistik</RouterLink>
         </div>

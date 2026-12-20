@@ -128,7 +128,7 @@ describe('Zugriffsschutz', () => {
 
   it('erlaubt dem Sekretariat Schülerpflege, aber keine Klassenbucheinträge', async () => {
     const token = await api.login('sekretariat@schule.de', 'schulkompass321')
-    assert.equal((await api.call('/students/18', { method: 'DELETE', token })).status, 204)
+    assert.equal((await api.call('/students/19', { method: 'DELETE', token })).status, 204)
     const lesson = await api.call('/lessons', {
       method: 'POST',
       token,

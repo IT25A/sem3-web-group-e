@@ -12,7 +12,7 @@ const mockUsers = [
     subject: 'Mathematik',
     role: 'Lehrer',
     password: 'schulkompass123',
-  }, 
+  },
   {
     name: 'Erika Mustermann',
     email: 'sekretariat@schule.de',
@@ -25,7 +25,7 @@ const mockUsers = [
     class: '10a',
     role: 'Schueler',
     password: 'schulkompass',
-  }
+  },
 ]
 
 /**

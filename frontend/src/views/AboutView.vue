@@ -1,17 +1,17 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { USE_MOCK } from '../api/client'
-import { listStudents } from '../api/students'
+import { getApiHealth } from '../api/health'
 
 /** Zustand der API-Verbindung: 'prüfe' | 'online' | 'offline'. */
 const apiStatus = ref('prüfe')
 
-/** Prüft die Erreichbarkeit der API mit einer minimalen Listenabfrage. */
+/** Prüft die Erreichbarkeit der API über den Health-Endpoint (GET /health). */
 async function checkApi() {
   apiStatus.value = 'prüfe'
   try {
-    await listStudents({ page: 1, limit: 1 })
-    apiStatus.value = 'online'
+    const health = await getApiHealth()
+    apiStatus.value = health?.status === 'ok' ? 'online' : 'offline'
   } catch {
     apiStatus.value = 'offline'
   }
@@ -42,7 +42,11 @@ onMounted(checkApi)
         <li>Vollständiges Schüler-CRUD inkl. Schüler-Einträgen (Fehlzeit, Note, Bemerkung)</li>
         <li>Lokale Lehrer-Notizen (CRUD) und Theme-Persistenz im <code>localStorage</code></li>
         <li>Registrierung, Login, geschützte Routen und responsives Dark-/Light-Design</li>
-        <li>Klassenanalyse und Monte-Carlo-Anwesenheitsprognose über WebAssembly</li>
+        <li>
+          Klassen, Klassenbuch mit Anwesenheit pro Stunde und ein Kalender für Fehltage und Termine
+        </li>
+        <li>Elternsprechtage und Klassentermine; Schüler sehen nur ihre eigenen Einträge</li>
+        <li>Klassenanalyse (Mittelwert, Streuung, Balance-Score) über WebAssembly</li>
       </ul>
     </section>
 
