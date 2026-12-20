@@ -36,21 +36,15 @@ describe('HomeView', () => {
 })
 
 describe('StatsView', () => {
-  it('zeigt Schüler pro Klasse, Status-Tabelle und WebAssembly-Prognose', async () => {
+  it('zeigt Schüler pro Klasse, Status-Tabelle, WebAssembly-Engine und Kalender', async () => {
     const wrapper = mountView(StatsView)
     await flushPromises()
 
     expect(wrapper.findAll('[data-test="class-row"]').length).toBeGreaterThan(0)
     expect(wrapper.findAll('[data-test="status-row"]')).toHaveLength(4)
     expect(wrapper.get('[data-test="wasm-engine"]').text()).toContain('WebAssembly')
-    expect(wrapper.get('[data-test="forecast-p95"]').text()).toContain('Schüler/Tag')
-
-    await wrapper.find('#sim-runs').setValue('1000')
-    await wrapper.find('#sim-days').setValue('5')
-    await wrapper.find('.sim-controls').trigger('submit')
-    await flushPromises()
-
-    expect(wrapper.text()).toContain('5.000 simulierte Schultage')
+    expect(wrapper.text()).toContain('Fehlzeiten- & Terminkalender')
+    expect(wrapper.text()).not.toContain('Monte-Carlo')
   })
 
   it('zeigt Fehlerzustand wenn Statistik nicht geladen werden kann und erlaubt Retry', async () => {
@@ -63,6 +57,7 @@ describe('StatsView', () => {
     await wrapper.find('.error-row button').trigger('click')
     await flushPromises()
     expect(wrapper.get('[data-test="wasm-engine"]').text()).toContain('WebAssembly')
+    expect(wrapper.text()).toContain('Fehlzeiten- & Terminkalender')
   })
 })
 

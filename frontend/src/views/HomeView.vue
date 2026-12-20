@@ -109,8 +109,8 @@ onMounted(load)
           <span>Lokale Merkliste im Browser</span>
         </RouterLink>
         <RouterLink to="/stats" class="quick-tile">
-          <strong>Statistik &amp; Prognose</strong>
-          <span>Klassenauswertung per WebAssembly</span>
+          <strong>Statistik &amp; Kalender</strong>
+          <span>Klassenauswertung &amp; Fehlzeitenkalender</span>
         </RouterLink>
       </nav>
     </section>
