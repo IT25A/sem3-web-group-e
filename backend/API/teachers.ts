@@ -1,19 +1,45 @@
-import { Controller, Get } from "@nestjs/common";
-import { ApiError } from "./client";
-import { StudentsService } from "./students.service";
-import { Datenbank } from "./datenbank";
+// src/routes/students.routes.ts
 import express from "express";
-const app = express();
-app.use(express.json());
+import { db } from "../data/Klassenbuch.db";
+import Database from "better-sqlite3/linuxmusl-arm64";
 
-const BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api"
-).replace(/\/+$/, "");
+export const teachersRouter = express.Router();
+const db = new Database("Klassenbuch.db");
 
-@Controller("students")
-export class StudentsController {
-  @Get()
-  getAllStudents() {
-    return Datenbank.class.getAllStudents();
-  }
-}
+teachersRouter.use(express.json());
+teachersRouter.use(express.static("public"));
+
+// Nr. 2: Neue Klasse anlegen
+
+teachersRouter.post("/api/classes", (req, res) => {
+  const { bezeichnung } = req.body;
+  const result = db
+    .prepare(
+      `
+      INSERT INTO klassen (bezeichnung)
+      VALUES (?)
+    `,
+    )
+    .run(bezeichnung);
+
+  res.json({ klassen_id: result.lastInsertRowid });
+});
+
+// Nr. 4: Neue Schüler hinzufügen
+
+
+teachersRouter.post("/api/students", (req, res) => {
+  const { vorname, nachname, klasse_id } = req.body;
+  const result = db
+    .prepare(
+      `
+      INSERT INTO schueler (vorname, nachname, klasse_id)
+      VALUES (?, ?, ?)
+    `,
+    )
+    .run(vorname, nachname, klasse_id);
+
+  res.json({ schueler_id: result.lastInsertRowid });
+});
+
+// Nr. 5: 

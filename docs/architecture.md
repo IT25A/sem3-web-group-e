@@ -16,8 +16,8 @@
 ```
 
 - **Frontend-Framework:** Vue 3 (Composition API) + Vue Router + Vite
-- **Backend-Framework & API-Technologie:** `_TODO_` (REST / GraphQL)
-- **Datenbank:** `_TODO_` (z. B. SQLite / PostgreSQL)
+- **Backend-Framework & API-Technologie:** Express 5 (Node.js, TypeScript) mit REST/JSON
+- **Datenbank:** SQLite (`better-sqlite3`), Datei `data/Klassenbuch.db`
 
 ---
 
@@ -39,7 +39,10 @@
 │       ├── utils/             # Zentrale Formatierungs- und Validierungs-Helfer (format.js)
 │       ├── views/             # 12 View-Komponenten (für 12 Unterseiten + 404; Create/Edit geteilt)
 │       └── wasm/              # WebAssembly-Modul (stats.wat, stats.wasm) & JS-Wrapper (statsWasm.js)
-├── backend/                   # HTTP Web-API & Datenbankzugriff (_TODO_)
+├── backend/                   # REST-API (Express 5 + SQLite, TypeScript ohne Build-Schritt)
+│   ├── src/                   # app.ts (Setup, Fehlerformat), routes/ (auth, students, classes, lessons), studentsRepo.ts, validation.ts, auth.ts, db.ts (Schema), seed.ts (Demo-Daten)
+│   └── test/                  # node:test – API-Tests gegen In-Memory-SQLite
+├── data/                      # SQLite-Datei Klassenbuch.db (nicht versioniert, wird beim Start angelegt)
 ├── docs/                      # Architektur, Code-Style, Anforderungen, wissenschaftlicher Text
 └── .github/                   # Pull-Request-Vorlage
 ```
@@ -50,9 +53,12 @@
 
 | Entität | Felder & Typen | Beziehungen | Persistenz |
 |---|---|---|---|
-| `User` | `name, email, subject, role, passwordHash` (`_TODO_` Backend-DB) | `1:n` zu `Student` / `StudentEntry` | Datenbank (`_TODO_`) |
-| `Student` (Hauptressource) | `id, name, class (7a–10c), birthdate, email, status (anwesend/krank/entschuldigt/unentschuldigt)` | `1:n` zu `StudentEntry` | Datenbank (`_TODO_`) / Frontend-Mock |
-| `StudentEntry` (Nebenressource) | `id, type (Fehlzeit/Note/Bemerkung), date, note` | `n:1` zu `Student` | Datenbank (`_TODO_`) / Frontend-Mock |
+| `User` | `id, name, email, subject, role (Lehrer/Sekretariat/Schueler), class_id?, password_hash` | `1:n` zu `Session`, `Lesson` (Lehrkraft) | SQLite `users` |
+| `Class` | `id, name` (z. B. `10a`) | `1:n` zu `Student`, `Lesson` | SQLite `classes` |
+| `Student` (Hauptressource) | `id, name, class_id, birthdate, email, status (anwesend/krank/entschuldigt/unentschuldigt)` | `n:1` zu `Class`, `1:n` zu `StudentEntry`, `Attendance` | SQLite `students` |
+| `StudentEntry` (Nebenressource) | `id, type (Fehlzeit/Note/Bemerkung), date, note` | `n:1` zu `Student` (CASCADE) | SQLite `entries` |
+| `Lesson` (Klassenbuch-Eintrag) | `id, class_id, teacher_id, subject, date, period (1–10), topic, homework` | `n:1` zu `Class`, `1:n` zu `Attendance` | SQLite `lessons` |
+| `Attendance` | `lesson_id, student_id, status, note` (PK = Stunde + Schüler) | `n:1` zu `Lesson` und `Student` (CASCADE) | SQLite `attendance` |
 | `LocalNote` (Client-Notiz) | `id, title, category, content, updatedAt` | – (lokal pro Browser) | `localStorage` (`schulkompass.notes`) |
 
 ---
@@ -61,8 +67,8 @@
 
 ### 4.1 Authentifizierung & Registrierung
 - **Frontend:** Bearer-Token-Transport über `Authorization: Bearer <token>` in `api/client.js`, Session-Persistenz in `localStorage` (`schulkompass.auth`), Routenschutz über `authGuard` (`requiresAuth`).
-- **Registrierung (Backend):** `_TODO_` (Passwort-Hashing, Validierung, Statuscodes `201` / `409` / `400`).
-- **Authentifizierung (Backend):** `_TODO_` (Basic-Auth / Bearer-Token / OAuth2-OIDC; geschützte Endpoints liefern `401` bzw. `403`).
+- **Registrierung (Backend):** `POST /api/auth/register` legt immer die Rolle `Lehrer` an; Passwörter werden mit scrypt (zufälliger Salt) gehasht, Statuscodes `201` / `409` / `400`.
+- **Authentifizierung (Backend):** `POST /api/auth/login` liefert ein zufälliges Bearer-Token (Tabelle `sessions`, 7 Tage gültig). Schreibende Endpoints liefern `401` ohne gültiges Token und `403` bei fehlender Rolle (Schüler lesen nur; Klassenbuch-Einträge und Anwesenheit nur `Lehrer`; Schüler-/Klassenpflege `Lehrer` und `Sekretariat`). Lesende Endpoints sind öffentlich.
 
 ### 4.2 REST-Reifegrad (Richardson Maturity Model) & Fehlerformat
 - **Ziel-Level:** Mindestens Level 2 (Ressourcen-URIs, korrekte HTTP-Methoden `GET`/`POST`/`PUT`/`PATCH`/`DELETE`, semantische Statuscodes); optional Level 3 (HATEOAS-`_links` im Response).
@@ -106,7 +112,7 @@
 |---|---|---|---|
 | ADR-01 | Mono-Repo (`frontend/` + `backend/`) | Gemeinsame Versionierung, einheitlicher Abgabe-Commit | Zwei getrennte Repositories |
 | ADR-02 | Vue 3 + Vite + Vue Router (SPA) | Schnelle Entwicklung, reaktive Komponenten, integriertes Routing inkl. Auth-Guards | React / reines Vanilla-JS |
-| ADR-03 | `_TODO_ API-Technologie & Backend` | `_TODO_` | `_TODO_` |
-| ADR-04 | `_TODO_ Datenbank` | `_TODO_` | `_TODO_` |
+| ADR-03 | REST/JSON mit Express 5 und TypeScript (Node führt `.ts` direkt aus, Typprüfung per `tsc --noEmit`) | Alle kennen Node/npm, keine Build-Kette, Typsicherheit bei Request-/Response-Daten | Spring Boot (Overhead), NestJS (zu viel Framework für die Zeit), GraphQL |
+| ADR-04 | SQLite via `better-sqlite3`, Schema in `db.ts`, Demo-Daten in `seed.ts` | Keine Installation, eine Datei (Docker-Volume), synchrone API vereinfacht den Code; alle Ressourcen werden persistiert | PostgreSQL (zusätzlicher Container), In-Memory-Daten |
 | ADR-05 | Eigenes MVP-WebAssembly (`stats.wat`/`stats.wasm`) | Zero-Dependency-Integration in Vite & Vitest, echte Auslagerung von Statistik- und Monte-Carlo-Berechnungen | Rust/Emscripten-Toolchain mit schwerem Build-Setup; reine JS-Berechnung |
 | ADR-06 | Zentraler `fetch`-Client mit `VITE_USE_MOCK`-Schalter | Nahtloser Wechsel zwischen lokalen Mock-Daten und echtem Backend bei einheitlicher Fehlerübersetzung (`ApiError`) | Verteilte `fetch`-Aufrufe in den Views |

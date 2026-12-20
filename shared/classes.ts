@@ -1,16 +1,11 @@
-// Maximale Anzahl Spieler pro Room
-export const MAX_PLAYERS_PER_ROOM = 20;
-
-// Mögliche Zustände eines Raumes
-export type RoomStatus = 'waiting' | 'playing';
-
-// Game-Phasen für Online-Spiel
-export type GamePhase = 'voting' | 'result' | 'final';
+// Maximale Anzahl Schüler pro Klasse
+export const MAX_CLASS_SIZE = 30;
 
 // Informationen über einen einzelnen Spieler
-export interface RoomPlayer {
+export interface Schueler {
     id: string;
-    name: string;
+    vorname: string;
+    nachname: string;
     isHost: boolean;
     isConnected: boolean;
     // Farbe des Spieler-Chips (aus PLAYER_COLORS)

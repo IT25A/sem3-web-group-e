@@ -9,7 +9,7 @@ SchulKompass ist eine webbasierte Schülerverwaltung für die Sekundarstufe I (K
 
 ## Repository-Struktur
 - `frontend/` – Single-Page-Application (Framework: **Vue 3** + Vue Router, Vite)
-- `backend/` – HTTP Web-API (Framework & Schnittstelle: `_TODO_`)
+- `backend/` – HTTP Web-API (**Express 5 + SQLite (better-sqlite3), TypeScript**, REST)
 - `docs/` – Projektdokumentation & Prüfungsvorbereitung:
   - [`docs/vorbereitung.md`](./docs/vorbereitung.md) – Vollständige Prüfungs-Checkliste (Kano-Modell) & Zeitplan
   - [`docs/requirements-matrix.md`](./docs/requirements-matrix.md) – Contract-First-Matrix (9 Endpoints ↔ 12 Unterseiten)
@@ -37,8 +37,13 @@ SchulKompass ist eine webbasierte Schülerverwaltung für die Sekundarstufe I (K
 ```bash
 cd backend
 npm install
-# _TODO: Startbefehl (z. B. npm run dev)
+npm run dev        # API mit Auto-Reload auf http://localhost:3000/api (TypeScript läuft direkt in Node, kein Build)
+npm start          # API ohne Reload
+npm run typecheck  # TypeScript-Prüfung (tsc --noEmit)
 ```
+Beim ersten Start wird `data/Klassenbuch.db` (SQLite) angelegt und mit Demo-Daten befüllt (Klassen 7a–10c, 18 Schüler, Einträge, Unterrichtsstunden, 3 Demo-Konten). Konfiguration über Umgebungsvariablen: `PORT` (3000), `DB_FILE`, `CORS_ORIGIN` (Komma-getrennt, Standard: Vite-Dev/Preview), `SEED_DEMO_DATA=false` (kein Seeding).
+
+**Demo-Konten (Backend):** `lehrer@schule.de` / `schulkompass123` (Lehrer), `sekretariat@schule.de` / `schulkompass321` (Sekretariat), `schueler@schule.de` / `schulkompass` (Schüler, nur Lesezugriff).
 
 ### Frontend (`frontend/`)
 ```bash
@@ -60,5 +65,8 @@ npm run format:check # Code-Formatierung prüfen (Prettier)
 # Frontend:
 cd frontend
 npm run test:coverage
-# _TODO: Backend
+# Backend:
+cd ../backend
+npm test               # Unit- und API-Tests (node:test, In-Memory-SQLite)
+npm run test:coverage  # inkl. Line-Coverage (aktuell ca. 99 %)
 ```

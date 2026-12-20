@@ -3,12 +3,11 @@
 
 import type { Server as HttpServer } from 'node:http';
 import type { Http2SecureServer } from 'node:http2';
-import { Server } from 'socket.io';
-import { registerSocketHandlers } from './socket.ts';
-import type { ClientToServerEvents, ServerToClientEvents } from '../../shared/socket-events.ts';
+import { Server } from "express";
+import type { ClientToServerEvents, ServerToClientEvents } from '../../shared/events.ts';
 
-export function attachSocketServer(httpServer: HttpServer | Http2SecureServer) {
-	const io = new Server<ClientToServerEvents, ServerToClientEvents>(httpServer);
-	registerSocketHandlers(io);
-	return io;
+export function attachServer(httpServer: HttpServer | Http2SecureServer) {
+	const server = new Server<ClientToServerEvents, ServerToClientEvents>(httpServer);
+	server.listen(3000);
+	return server;
 }

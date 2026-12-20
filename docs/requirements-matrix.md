@@ -32,6 +32,27 @@
 
 > **Hinweis Routing:** `GET /api/students/stats` muss im Backend **vor** `GET /api/students/:id` registriert werden.
 
+### Klassenbuch-Endpoints (Backend umgesetzt)
+
+Zusätzlich zu den 9 Schüler-/Auth-Endpoints bietet das Backend das Klassenbuch (Datenbank-gestützt, Tests in `backend/test/`). Alle Fehler nutzen `{ "error": { "code", "message", "details" } }`.
+
+| Methode & Pfad | Zweck | Statuscodes | Auth |
+|---|---|---|---|
+| `GET /api/classes` | Alle Klassen inkl. `studentCount` | `200` | – |
+| `POST /api/classes` | Klasse anlegen, Body `{name}` (z. B. `7d`) | `201, 400, 401, 403, 409` | Lehrer, Sekretariat |
+| `DELETE /api/classes/:id` | Leere Klasse löschen | `204, 401, 403, 404, 409` | Lehrer, Sekretariat |
+| `GET /api/classes/:id/students` | Schüler einer Klasse (Pagination, Filter `name`, `status`; Standard `limit=100`) | `200, 400, 404` | – |
+| `POST /api/classes/:id/students` | Schüler in der Klasse anlegen, Body `name, birthdate, email?, status?` | `201, 400, 401, 403, 404` | Lehrer, Sekretariat |
+| `GET /api/lessons?classId=&date=&subject=` | Stundenplan/Klassenbuch (alle Filter optional) | `200, 400` | – |
+| `GET /api/lessons/:id` | Stunde inkl. Anwesenheit aller Schüler (`status: null` = nicht erfasst) | `200, 404` | – |
+| `POST /api/lessons` | Klassenbuch-Eintrag: `classId, subject, date, period?, topic, homework?` | `201, 400, 401, 403` | Lehrer |
+| `PUT /api/lessons/:id` | Eintrag bearbeiten (Klasse unveränderlich) | `200, 400, 401, 403, 404` | Lehrer |
+| `DELETE /api/lessons/:id` | Eintrag samt Anwesenheiten löschen | `204, 401, 403, 404` | Lehrer |
+| `PUT /api/lessons/:id/attendance` | Anwesenheit/Fehlzeit eines Schülers (Upsert): `studentId, status, note?`; bei Stunden von heute wird zusätzlich `students.status` aktualisiert | `200, 400, 401, 403, 404` | Lehrer |
+| `DELETE /api/students/:id` | Schüler entfernen (wie oben) | `204, 401, 403, 404` | Lehrer, Sekretariat |
+
+`GET /api/students/:id` enthält zusätzlich `absences` (Datum, Stunde, Fach, Status) – damit ist nachvollziehbar, *wann* ein Schüler gefehlt hat. `GET /api/health` liefert `{status: "ok"}` für Docker-Healthchecks.
+
 ---
 
 ## 2. Frontend-Unterseiten / Routen (Ziel: 12 Unterseiten für 3 Pers. · Basis-Minimum: 6)

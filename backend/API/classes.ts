@@ -1,39 +1,64 @@
 // src/routes/students.routes.ts
-import { Router } from "express";
-import { Datenbank } from "../datenbank";
+import express from "express";
+import { db } from "../data/Klassenbuch.db";
+import Database from "better-sqlite3/linuxmusl-arm64";
 
-export const studentsRouter = Router();
+// classRouter for handling class-related routes
 
-// Nr. 3: GET /api/classes/:id/students
-studentsRouter.get("/classes/:id/students", (req, res) => {
-  const classId = req.params.id;
-  const students = Datenbank.class.getStudents(classId);
+export const classRouter = express.Router();
+const db = new Database("Klassenbuch.db");
+
+
+classRouter.use(express.json());
+classRouter.use(express.static("public"));
+
+// Nr. 1: Alle Klassen anzeigen
+classRouter.get("/api/classes", (req, res) => {
+ const classes = db
+  .prepare(
+     `
+    SELECT klassen_id, bezeichnung
+    FROM klassen
+    ORDER BY bezeichnung
+  `,
+   )
+   .all();
+
+ res.json(classes);
+});
+
+// Nr. 2: Alle Schüler einer Klasse anzeigen
+classRouter.get("/api/classes/students", (req, res) => {
+  const className = req.query.class as string;
+  const students = db
+    .prepare(
+      `
+      SELECT schueler_id, name
+      FROM schueler
+      WHERE klassen_id = (SELECT klassen_id FROM klassen WHERE bezeichnung = ?)
+      ORDER BY name
+    `,
+    )
+    .all(className);
+
   res.json(students);
 });
 
-// Nr. 4: POST /api/classes/:id/students
-studentsRouter.post("/classes/:id/students", (req, res) => {
-  const classId = req.params.id;
-  const { name } = req.body ?? {};
+// Nr. 5: Unterrichtsstunden abrufene
 
-  if (!name || typeof name !== "string") {
-    return res.status(400).json({ error: "Feld 'name' wird benötigt." });
-  }
+classRouter.get("/api/lessons?classId=:classId&date=:date", (req, res) => {
+  const classId = req.query.classId as string;
+  const date = req.query.date as string;
+  const lessons = db
+    .prepare(
+      `
+      SELECT *
+      FROM unterrichtsstunden
+      WHERE klassen_id = ? AND datum = ?
+    `,
+    )
+    .all(classId, date);
 
-  const created = Datenbank.class.addStudent(classId, { name });
-  return res.status(201).json(created);
+  res.json(lessons);
 });
 
-// Nr. 5: DELETE /api/students/:id
-studentsRouter.delete("/students/:id", (req, res) => {
-  const studentId = req.params.id;
-  const deleted = Datenbank.class.removeStudent(studentId);
-
-  if (!deleted) {
-    return res
-      .status(404)
-      .json({ error: `Schüler ${studentId} nicht gefunden.` });
-  }
-
-  return res.status(204).send();
-});
