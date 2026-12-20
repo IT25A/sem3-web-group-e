@@ -36,10 +36,17 @@ export const STUDENT_STATUSES = ['anwesend', 'krank', 'entschuldigt', 'unentschu
  * Mögliche Typen für Schüler-Einträge.
  * @type {readonly string[]}
  */
-export const ENTRY_TYPES = ['Fehlzeit', 'Note', 'Bemerkung']
+export const ENTRY_TYPES = ['Fehlzeit', 'Krankheitstag', 'Termin', 'Gespräch', 'Note', 'Bemerkung']
+
+/**
+ * Eintragstypen, die im Fehlzeiten- und Terminkalender angezeigt und erfasst werden.
+ * @type {readonly string[]}
+ */
+export const CALENDAR_ENTRY_TYPES = ['Fehlzeit', 'Krankheitstag', 'Termin', 'Gespräch']
 
 /** @typedef {{id: number, name: string, class: string, birthdate: string, email: string, status: string}} Student */
 /** @typedef {{id: number, type: string, date: string, note: string}} StudentEntry */
+/** @typedef {{id: number, type: string, date: string, note: string, studentId: number, studentName: string, studentClass: string, isStatusFallback?: boolean}} CalendarEntry */
 
 /** @type {Record<number, StudentEntry[]>} */
 const mockEntries = {
@@ -48,6 +55,19 @@ const mockEntries = {
     { id: 2, type: 'Note', date: '2026-12-12', note: 'Mathe-Test: 2+' },
   ],
   2: [{ id: 3, type: 'Fehlzeit', date: '2026-12-11', note: '1. Stunde entschuldigt' }],
+  3: [{ id: 4, type: 'Fehlzeit', date: '2026-12-18', note: 'Zahnarzttermin vormittags' }],
+  4: [{ id: 5, type: 'Gespräch', date: '2026-12-15', note: 'Lernentwicklungsgespräch mit Eltern' }],
+  5: [{ id: 6, type: 'Termin', date: '2026-12-22', note: 'Nachschreibtermin Deutsch' }],
+  9: [
+    { id: 7, type: 'Krankheitstag', date: '2026-12-19', note: 'Krankmeldung telefonisch' },
+    { id: 8, type: 'Krankheitstag', date: '2026-12-20', note: 'Weiterhin krank gemeldet' },
+  ],
+  13: [{ id: 9, type: 'Fehlzeit', date: '2026-12-14', note: 'Unentschuldigt in 3. und 4. Stunde' }],
+  14: [{ id: 10, type: 'Termin', date: '2026-12-17', note: 'Schulpsychologische Beratung' }],
+  16: [
+    { id: 11, type: 'Krankheitstag', date: '2026-12-16', note: 'Attest liegt im Sekretariat vor' },
+  ],
+  17: [{ id: 12, type: 'Gespräch', date: '2026-12-21', note: 'Elterngespräch zur Klassenfahrt' }],
 }
 
 /** @type {Student[]} */
@@ -360,4 +380,45 @@ export async function addStudentEntry(studentId, data) {
   if (!mockEntries[numericId]) mockEntries[numericId] = []
   mockEntries[numericId].push(entry)
   return { ...entry }
+}
+
+/**
+ * Lädt alle Schüler inkl. ihrer Einträge für die Kalenderansicht ausschließlich über
+ * bestehende Endpoints (`GET /students` und `GET /students/:id`).
+ * @returns {Promise<{students: Student[], entries: CalendarEntry[]}>} Schülerliste und sortierte Kalendereinträge
+ * @throws {ApiError} Wenn die Schülerliste nicht geladen werden kann
+ */
+export async function listStudentCalendarData() {
+  const firstPage = await listStudents({ page: 1, limit: 100 })
+  const allStudents = [...firstPage.items]
+  const totalPages = Math.min(10, Math.ceil((firstPage.total ?? allStudents.length) / 100))
+
+  for (let p = 2; p <= totalPages; p++) {
+    const next = await listStudents({ page: p, limit: 100 })
+    if (!next.items.length) break
+    allStudents.push(...next.items)
+  }
+
+  const detailResults = await Promise.allSettled(
+    allStudents.map((s) => (Array.isArray(s.entries) ? Promise.resolve(s) : getStudent(s.id))),
+  )
+
+  /** @type {CalendarEntry[]} */
+  const entries = []
+  detailResults.forEach((result, index) => {
+    if (result.status !== 'fulfilled') return
+    const student = allStudents[index]
+    const studentEntries = Array.isArray(result.value?.entries) ? result.value.entries : []
+    for (const entry of studentEntries) {
+      entries.push({
+        ...entry,
+        studentId: student.id,
+        studentName: student.name,
+        studentClass: student.class,
+      })
+    }
+  })
+
+  entries.sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id)
+  return { students: allStudents, entries }
 }

@@ -1,7 +1,7 @@
 import statsWasmUrl from './stats.wasm?url'
 
 /**
- * WebAssembly-gestützte Statistik- und Monte-Carlo-Prognose-Engine für SchulKompass.
+ * WebAssembly-gestützte Statistik-Engine für SchulKompass.
  * Nutzt das kompilierte Modul `stats.wasm` und fällt nur bei fehlender WASM-Unterstützung
  * deterministisch auf eine äquivalente JavaScript-Berechnung zurück.
  */
@@ -156,145 +156,40 @@ export async function analyzeClassDistribution(classCounts) {
 }
 
 /**
- * JavaScript-Referenzimplementierung der Monte-Carlo-Anwesenheitssimulation (Fallback).
- * @param {number} totalStudents Gesamtzahl der Schüler
- * @param {number} absencePermille Abwesenheitswahrscheinlichkeit in Promille (0..1000)
- * @param {number} schoolDays Anzahl simulierter Unterrichtstage je Lauf
- * @param {number} runs Anzahl der Monte-Carlo-Läufe
- * @param {number} seed Startwert für den deterministischen xorshift32-PRNG
- * @returns {{p95: number, expectedCentis: number, critDayPermille: number, maxObs: number, critPeriodPermille: number}}
- */
-function simulateAttendanceRiskJs(totalStudents, absencePermille, schoolDays, runs, seed) {
-  const n = Math.min(10000, Math.max(0, Math.trunc(totalStudents)))
-  if (n <= 0) {
-    return { p95: 0, expectedCentis: 0, critDayPermille: 0, maxObs: 0, critPeriodPermille: 0 }
-  }
-  const absP = Math.min(1000, Math.max(0, Math.trunc(absencePermille)))
-  const days = Math.min(60, Math.max(1, Math.trunc(schoolDays)))
-  const runCount = Math.min(10000, Math.max(1, Math.trunc(runs)))
-
-  const hist = new Int32Array(n + 1)
-  let rng = (seed | 0) === 0 ? 2463534242 : seed >>> 0
-  let maxObs = 0
-  let totalAbsent = 0
-  let critDays = 0
-  let critPeriods = 0
-
-  for (let r = 0; r < runCount; r++) {
-    let periodHadCrit = false
-    for (let d = 0; d < days; d++) {
-      let absent = 0
-      for (let s = 0; s < n; s++) {
-        rng = (rng ^ (rng << 13)) >>> 0
-        rng = (rng ^ (rng >>> 17)) >>> 0
-        rng = (rng ^ (rng << 5)) >>> 0
-        if (rng % 1000 < absP) absent++
-      }
-      hist[absent]++
-      totalAbsent += absent
-      if (absent > maxObs) maxObs = absent
-      if ((n - absent) * 100 < n * 80) {
-        critDays++
-        periodHadCrit = true
-      }
-    }
-    if (periodHadCrit) critPeriods++
-  }
-
-  const totalDays = runCount * days
-  const threshold = Math.trunc((totalDays * 95 + 99) / 100)
-  let cum = 0
-  let p95 = maxObs
-  for (let i = 0; i <= n; i++) {
-    cum += hist[i]
-    if (cum >= threshold) {
-      p95 = i
-      break
-    }
-  }
-
-  return {
-    p95,
-    expectedCentis: Math.floor((totalAbsent * 100) / totalDays + 0.5),
-    critDayPermille: Math.trunc((critDays * 1000 + Math.trunc(totalDays / 2)) / totalDays),
-    maxObs,
-    critPeriodPermille: Math.trunc((critPeriods * 1000 + Math.trunc(runCount / 2)) / runCount),
-  }
-}
-
-/**
- * Führt eine deterministische Monte-Carlo-Anwesenheitsprognose über WebAssembly aus
- * (z. B. 2500 × 20 = 50.000 simulierte Schultage inkl. 95-%-Spitzenbelastung).
- * @param {{totalStudents: number, notPresent: number, schoolDays?: number, runs?: number, seed?: number}} params
+ * Berechnet die gerundete Anwesenheits- und Abwesenheitsquote über WebAssembly.
+ * @param {{totalStudents: number, notPresent: number}} params Gesamtzahl und Anzahl nicht anwesender Schüler
  * @returns {Promise<{
  *   attendanceRate: number,
  *   absenceRate: number,
- *   expectedDailyAbsent: number,
- *   p95PeakAbsent: number,
- *   maxObservedAbsent: number,
- *   criticalDayProbability: number,
- *   criticalPeriodProbability: number,
- *   totalSimulatedDays: number,
- *   runs: number,
- *   schoolDays: number,
+ *   presentCount: number,
+ *   absentCount: number,
  *   engine: 'wasm' | 'js',
  *   durationMs: number
- * }>} Prognose-Kennzahlen und Laufzeitinformationen
+ * }>} Berechnete Quoten und Laufzeitinformationen
  */
-export async function runAttendanceForecast({
-  totalStudents,
-  notPresent,
-  schoolDays = 20,
-  runs = 2500,
-  seed = 202612,
-}) {
+export async function computeAttendanceRate({ totalStudents, notPresent }) {
   const started = performance.now()
   const total = Math.max(0, Math.trunc(Number(totalStudents) || 0))
-  const absentToday = Math.min(total, Math.max(0, Math.trunc(Number(notPresent) || 0)))
-  const presentToday = Math.max(0, total - absentToday)
-  const clampedDays = Math.min(60, Math.max(1, Math.trunc(Number(schoolDays) || 20)))
-  const clampedRuns = Math.min(10000, Math.max(1, Math.trunc(Number(runs) || 2500)))
+  const absentCount = Math.min(total, Math.max(0, Math.trunc(Number(notPresent) || 0)))
+  const presentCount = Math.max(0, total - absentCount)
 
   const instance = await loadStatsWasm()
   let attendancePermille
-  let sim
   let engine = 'js'
 
-  if (
-    instance?.exports?.computeAttendancePermille &&
-    instance?.exports?.simulateAttendanceRisk &&
-    instance.exports.memory
-  ) {
-    const { memory, computeAttendancePermille, simulateAttendanceRisk } = instance.exports
-    attendancePermille = computeAttendancePermille(presentToday, total)
-    const absencePermille = total > 0 ? 1000 - attendancePermille : 0
-    const p95 = simulateAttendanceRisk(total, absencePermille, clampedDays, clampedRuns, seed)
-    const dv = new DataView(memory.buffer)
-    sim = {
-      p95,
-      expectedCentis: dv.getInt32(1056, true),
-      critDayPermille: dv.getInt32(1060, true),
-      maxObs: dv.getInt32(1064, true),
-      critPeriodPermille: dv.getInt32(1068, true),
-    }
+  if (instance?.exports?.computeAttendancePermille) {
+    attendancePermille = instance.exports.computeAttendancePermille(presentCount, total)
     engine = 'wasm'
   } else {
-    attendancePermille = total > 0 ? Math.round((presentToday / total) * 1000) : 0
-    const absencePermille = total > 0 ? 1000 - attendancePermille : 0
-    sim = simulateAttendanceRiskJs(total, absencePermille, clampedDays, clampedRuns, seed)
+    attendancePermille =
+      total > 0 ? Math.trunc((presentCount * 1000 + Math.trunc(total / 2)) / total) : 0
   }
 
   return {
     attendanceRate: attendancePermille / 10,
     absenceRate: total > 0 ? (1000 - attendancePermille) / 10 : 0,
-    expectedDailyAbsent: sim.expectedCentis / 100,
-    p95PeakAbsent: sim.p95,
-    maxObservedAbsent: sim.maxObs,
-    criticalDayProbability: sim.critDayPermille / 10,
-    criticalPeriodProbability: sim.critPeriodPermille / 10,
-    totalSimulatedDays: clampedDays * clampedRuns,
-    runs: clampedRuns,
-    schoolDays: clampedDays,
+    presentCount,
+    absentCount,
     engine,
     durationMs: Math.round((performance.now() - started) * 100) / 100,
   }

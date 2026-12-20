@@ -7,8 +7,8 @@
     <section class="card imprint-card">
       <h2>Projektkontext</h2>
       <p>
-        Studentisches Projekt im Rahmen des Moduls Webprogrammierung (WiSe 2026)
-        an der Hochschule für Wirtschaft und Recht Berlin. Kein kommerzielles Angebot.
+        Studentisches Projekt im Rahmen des Moduls Webprogrammierung (WiSe 2026) an der Hochschule
+        für Wirtschaft und Recht Berlin. Kein kommerzielles Angebot.
       </p>
 
       <h2>Verantwortlich</h2>

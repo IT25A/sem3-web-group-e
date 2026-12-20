@@ -4,9 +4,9 @@ import { fileURLToPath } from 'node:url'
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import {
   analyzeClassDistribution,
+  computeAttendanceRate,
   preloadStatsWasm,
   resetWasmInstance,
-  runAttendanceForecast,
 } from '../statsWasm'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -40,34 +40,25 @@ describe('statsWasm (WebAssembly)', () => {
     expect(empty.balanceScore).toBe(100)
   })
 
-  it('führt eine deterministische Monte-Carlo-Prognose über WebAssembly aus', async () => {
-    const runA = await runAttendanceForecast({
-      totalStudents: 18,
-      notPresent: 4,
-      schoolDays: 20,
-      runs: 500,
-      seed: 202612,
-    })
-    const runB = await runAttendanceForecast({
-      totalStudents: 18,
-      notPresent: 4,
-      schoolDays: 20,
-      runs: 500,
-      seed: 202612,
-    })
+  it('berechnet Anwesenheits- und Abwesenheitsquote über WebAssembly inkl. Clamping', async () => {
+    const rate = await computeAttendanceRate({ totalStudents: 18, notPresent: 7 })
+    expect(rate.engine).toBe('wasm')
+    expect(rate.presentCount).toBe(11)
+    expect(rate.absentCount).toBe(7)
+    expect(rate.attendanceRate).toBe(61.1)
+    expect(rate.absenceRate).toBe(38.9)
 
-    expect(runA.engine).toBe('wasm')
-    expect(runA.totalSimulatedDays).toBe(10000)
-    expect(runA.attendanceRate).toBe(77.8)
-    expect(runA.absenceRate).toBe(22.2)
-    expect(runA.p95PeakAbsent).toBeGreaterThanOrEqual(runA.expectedDailyAbsent)
-    expect(runA.maxObservedAbsent).toBeGreaterThanOrEqual(runA.p95PeakAbsent)
-    expect(runA.p95PeakAbsent).toBe(runB.p95PeakAbsent)
-    expect(runA.criticalPeriodProbability).toBeGreaterThanOrEqual(runA.criticalDayProbability)
+    const zero = await computeAttendanceRate({ totalStudents: 0, notPresent: 3 })
+    expect(zero.attendanceRate).toBe(0)
+    expect(zero.absenceRate).toBe(0)
+    expect(zero.presentCount).toBe(0)
+    expect(zero.absentCount).toBe(0)
 
-    const zeroStudents = await runAttendanceForecast({ totalStudents: 0, notPresent: 0 })
-    expect(zeroStudents.attendanceRate).toBe(0)
-    expect(zeroStudents.p95PeakAbsent).toBe(0)
+    const clamped = await computeAttendanceRate({ totalStudents: 10, notPresent: 25 })
+    expect(clamped.presentCount).toBe(0)
+    expect(clamped.absentCount).toBe(10)
+    expect(clamped.attendanceRate).toBe(0)
+    expect(clamped.absenceRate).toBe(100)
   })
 
   it('fällt sauber auf JavaScript zurück, wenn WebAssembly nicht geladen werden kann', async () => {
@@ -78,48 +69,32 @@ describe('statsWasm (WebAssembly)', () => {
     expect(dist.engine).toBe('js')
     expect(dist.mean).toBe(4)
 
-    const forecast = await runAttendanceForecast({
-      totalStudents: 18,
-      notPresent: 3,
-      schoolDays: 10,
-      runs: 200,
-      seed: 1234,
-    })
-    expect(forecast.engine).toBe('js')
-    expect(forecast.totalSimulatedDays).toBe(2000)
-    expect(forecast.p95PeakAbsent).toBeGreaterThanOrEqual(1)
+    const rate = await computeAttendanceRate({ totalStudents: 18, notPresent: 4 })
+    expect(rate.engine).toBe('js')
+    expect(rate.attendanceRate).toBe(77.8)
+    expect(rate.absenceRate).toBe(22.2)
   })
 
-  it('erreicht exakte Rundungs- und Overflow-Parität zwischen WASM und JS', async () => {
+  it('erreicht exakte Rundungsparität zwischen WASM und JS', async () => {
     const halfTie = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 9]
     const wasmDist = await analyzeClassDistribution(halfTie)
-    const wasmForecast = await runAttendanceForecast({
-      totalStudents: 500,
-      notPresent: 250,
-      schoolDays: 40,
-      runs: 400,
-      seed: 202612,
-    })
+    const wasmRate = await computeAttendanceRate({ totalStudents: 18, notPresent: 4 })
+    const wasmTieRate = await computeAttendanceRate({ totalStudents: 200, notPresent: 1 })
 
     resetWasmInstance()
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
 
     const jsDist = await analyzeClassDistribution(halfTie)
-    const jsForecast = await runAttendanceForecast({
-      totalStudents: 500,
-      notPresent: 250,
-      schoolDays: 40,
-      runs: 400,
-      seed: 202612,
-    })
+    const jsRate = await computeAttendanceRate({ totalStudents: 18, notPresent: 4 })
+    const jsTieRate = await computeAttendanceRate({ totalStudents: 200, notPresent: 1 })
 
     expect(wasmDist.engine).toBe('wasm')
     expect(jsDist.engine).toBe('js')
     expect(wasmDist.giniPercent).toBe(33.3)
     expect(jsDist.giniPercent).toBe(wasmDist.giniPercent)
-    expect(wasmForecast.expectedDailyAbsent).toBe(jsForecast.expectedDailyAbsent)
-    expect(wasmForecast.expectedDailyAbsent).toBeGreaterThan(240)
-    expect(wasmForecast.p95PeakAbsent).toBe(jsForecast.p95PeakAbsent)
+    expect(wasmRate.attendanceRate).toBe(jsRate.attendanceRate)
+    expect(wasmRate.absenceRate).toBe(jsRate.absenceRate)
+    expect(wasmTieRate.attendanceRate).toBe(jsTieRate.attendanceRate)
   })
 
   it('lädt WASM per instantiateStreaming und fällt bei Streaming-Fehler auf arrayBuffer zurück', async () => {

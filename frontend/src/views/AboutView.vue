@@ -42,7 +42,7 @@ onMounted(checkApi)
         <li>Vollständiges Schüler-CRUD inkl. Schüler-Einträgen (Fehlzeit, Note, Bemerkung)</li>
         <li>Lokale Lehrer-Notizen (CRUD) und Theme-Persistenz im <code>localStorage</code></li>
         <li>Registrierung, Login, geschützte Routen und responsives Dark-/Light-Design</li>
-        <li>Klassenanalyse und Monte-Carlo-Anwesenheitsprognose über WebAssembly</li>
+        <li>Klassenanalyse über WebAssembly sowie interaktiver Fehlzeiten- und Terminkalender</li>
       </ul>
     </section>
 

@@ -7,6 +7,9 @@ import {
   deleteStudent,
   addStudentEntry,
   getStudentStats,
+  listStudentCalendarData,
+  CALENDAR_ENTRY_TYPES,
+  ENTRY_TYPES,
 } from '../students'
 
 describe('students (Mock)', () => {
@@ -69,5 +72,34 @@ describe('students (Mock)', () => {
     copy.name = 'Verändert'
     const fresh = await getStudent(copy.id)
     expect(fresh.name).not.toBe('Verändert')
+  })
+
+  it('liefert Kalenderdaten inklusive Schülerinfos und erweiterten Eintragstypen', async () => {
+    expect(ENTRY_TYPES[0]).toBe('Fehlzeit')
+    expect(CALENDAR_ENTRY_TYPES).toEqual(['Fehlzeit', 'Krankheitstag', 'Termin', 'Gespräch'])
+    for (const calType of CALENDAR_ENTRY_TYPES) {
+      expect(ENTRY_TYPES).toContain(calType)
+    }
+
+    const before = await listStudentCalendarData()
+    expect(before.students).toHaveLength(18)
+    expect(before.entries.length).toBeGreaterThan(0)
+    expect(before.entries.every((e) => e.studentId && e.studentName && e.studentClass)).toBe(true)
+
+    for (let i = 1; i < before.entries.length; i++) {
+      expect(
+        before.entries[i].date.localeCompare(before.entries[i - 1].date),
+      ).toBeGreaterThanOrEqual(0)
+    }
+
+    const added = await addStudentEntry(6, {
+      type: 'Gespräch',
+      date: '2026-12-23',
+      note: 'Beratung vor den Ferien',
+    })
+    const after = await listStudentCalendarData()
+    expect(
+      after.entries.some((e) => e.id === added.id && e.studentName === 'Paul Zimmermann'),
+    ).toBe(true)
   })
 })
