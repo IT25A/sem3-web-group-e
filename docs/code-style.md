@@ -1,9 +1,5 @@
 # Code-Style & Qualitätsstandards
 
-> **Prüfungsbezug:** Leistungsmerkmale Web #3, #6 & API #6 · Begeisterungsmerkmal Doku (Folien 13 & 18)
-
----
-
 ## 1. Formatierung & Editor-Regeln (`.editorconfig`)
 - **Zeichensatz:** UTF-8
 - **Zeilenenden:** LF (`\n`) — einheitlich über Windows/macOS/Linux (`.gitattributes` erzwingt LF)

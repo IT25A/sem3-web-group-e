@@ -26,7 +26,7 @@ export function lessonsRouter(db: Db): Router {
   router.use(requireLogin(db))
   const find = (id: number) => (db.prepare(`${SELECT} WHERE l.id = ?`).get(id) as { id: number; classId: number } | undefined) ?? fail(404, 'Stunde nicht gefunden.')
 
-  /** GET /api/lessons?classId=&date= – Unterrichtsstunden (Stundenplan/Klassenbuch), beide Filter optional. Antwort 200; 401 ohne Login. */
+  /** GET /api/lessons?classId=&date= : Unterrichtsstunden (Stundenplan/Klassenbuch), beide Filter optional. Antwort 200; 401 ohne Login. */
   router.get('/', (req, res) => {
     const where: string[] = []
     const args: (string | number)[] = []
@@ -42,7 +42,7 @@ export function lessonsRouter(db: Db): Router {
     res.json(db.prepare(`${SELECT}${clause} ORDER BY l.date, l.period, l.id`).all(...args))
   })
 
-  /** GET /api/lessons/:id – Stunde inklusive Anwesenheit aller Schüler der Klasse (`status: null` = noch nicht erfasst). Antwort 200; 401 ohne Login, 404 bei unbekannter ID. */
+  /** GET /api/lessons/:id : Stunde inklusive Anwesenheit aller Schüler der Klasse (`status: null` = noch nicht erfasst). Antwort 200; 401 ohne Login, 404 bei unbekannter ID. */
   router.get('/:id', (req, res) => {
     const lesson = find(idParam(req.params.id))
     const attendance = db
@@ -55,7 +55,7 @@ export function lessonsRouter(db: Db): Router {
     res.json({ ...lesson, attendance })
   })
 
-  /** POST /api/lessons – Klassenbuch-Eintrag (`classId`, `subject`, `date`, `topic`, `period?`, `homework?`). Antwort 201; 400 bei fehlenden Feldern oder unbekannter Klasse, 401 ohne Login. */
+  /** POST /api/lessons : Klassenbuch-Eintrag (`classId`, `subject`, `date`, `topic`, `period?`, `homework?`). Antwort 201; 400 bei fehlenden Feldern oder unbekannter Klasse, 401 ohne Login. */
   router.post('/', (req, res) => {
     const l = lessonBody(req.body)
     const classId = Number(req.body?.classId)
@@ -66,7 +66,7 @@ export function lessonsRouter(db: Db): Router {
     res.status(201).json(find(Number(lastInsertRowid)))
   })
 
-  /** PUT /api/lessons/:id – bearbeitet Fach, Datum, Stunde, Thema und Hausaufgabe. Antwort 200; 400 bei fehlenden Feldern, 401 ohne Login, 404 bei unbekannter ID. */
+  /** PUT /api/lessons/:id : bearbeitet Fach, Datum, Stunde, Thema und Hausaufgabe. Antwort 200; 400 bei fehlenden Feldern, 401 ohne Login, 404 bei unbekannter ID. */
   router.put('/:id', (req, res) => {
     const lesson = find(idParam(req.params.id))
     const l = lessonBody(req.body)
@@ -81,14 +81,14 @@ export function lessonsRouter(db: Db): Router {
     res.json(find(lesson.id))
   })
 
-  /** DELETE /api/lessons/:id – löscht die Stunde samt Anwesenheit (CASCADE). Antwort 204; 401 ohne Login, 404 bei unbekannter ID. */
+  /** DELETE /api/lessons/:id : löscht die Stunde samt Anwesenheit (CASCADE). Antwort 204; 401 ohne Login, 404 bei unbekannter ID. */
   router.delete('/:id', (req, res) => {
     db.prepare('DELETE FROM lessons WHERE id = ?').run(find(idParam(req.params.id)).id)
     res.status(204).end()
   })
 
   /**
-   * PUT /api/lessons/:id/attendance – erfasst oder ändert die Anwesenheit eines Schülers (Upsert).
+   * PUT /api/lessons/:id/attendance : erfasst oder ändert die Anwesenheit eines Schülers (Upsert).
    * Body: `studentId`, `status` (anwesend/krank/entschuldigt/unentschuldigt), `note?`. Antwort 200; 400 bei ungültigem Status
    * oder Schüler aus einer anderen Klasse, 401 ohne Login, 404 bei unbekannter Stunde.
    */

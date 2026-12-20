@@ -20,7 +20,7 @@ export function authRouter(db: Db): Router {
   })
 
   /**
-   * POST /api/auth/register – legt eine Lehrkraft an (Passwort als scrypt-Hash) und meldet sie an.
+   * POST /api/auth/register legt eine Lehrkraft an (Passwort als scrypt-Hash) und meldet sie an.
    * Body: `name`, `email`, `password`, `subject?`. Antwort 201 `{token, user}`; 400 bei fehlenden Feldern, 409 bei doppelter E-Mail.
    */
   router.post('/register', (req, res) => {
@@ -39,7 +39,7 @@ export function authRouter(db: Db): Router {
   })
 
   /**
-   * POST /api/auth/login – prüft E-Mail und Passwort und liefert ein neues Bearer-Token.
+   * POST /api/auth/login: prüft E-Mail und Passwort und liefert ein neues Bearer-Token.
    * Antwort 200 `{token, user}`; 401 bei falschen Zugangsdaten.
    */
   router.post('/login', (req, res) => {

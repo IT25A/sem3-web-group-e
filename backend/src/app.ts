@@ -23,8 +23,6 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
 
 /**
  * Baut die Express-App: REST-API unter `/api` und – falls `staticDir` gesetzt ist – das gebaute Frontend.
- * @param db Geöffnete Datenbank
- * @param staticDir Ordner mit dem gebauten Frontend (`index.html`), optional
  */
 export function createApp(db: Db, staticDir?: string): Express {
   const app = express()

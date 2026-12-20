@@ -48,12 +48,3 @@ Werte: `status` = `anwesend`, `krank`, `entschuldigt`, `unentschuldigt`; Klassen
 | `/about` | Info, API-Status | `health` | – |
 | `/imprint` | Impressum | – | – |
 
-## 3. Abnahme
-
-- [x] Alle Endpoints werden vom Frontend genutzt (abgesichert durch `frontend/src/api/__tests__/endpoints.spec.js`)
-- [x] 13 Unterseiten, Formulare mit > 3 Feldern (`/students/new`, Terminformular, Klassenbuch-Formular)
-- [x] Pagination + Filter nach 3 Eigenschaften (`GET /students`)
-- [x] Registrierung + Login (Bearer-Token), alle Schul-Daten nur mit Anmeldung (`401` sonst)
-- [x] Client-Storage-CRUD (`/saved`)
-- [x] Persistenz in SQLite, Dark-/Light-Mode, automatisierte Tests (Backend und Frontend > 30 % Coverage)
-- [x] Wissenschaftlicher Text (`docs/wissenschaftlicher-text.md`); offen: persönliche Angaben auf dem Deckblatt und PDF-Export

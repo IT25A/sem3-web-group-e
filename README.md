@@ -1,21 +1,18 @@
 # SchulKompass – Webprogrammierung & API-Entwicklung (WiSe 2026)
 
-> **Team:** Anes Rebahi, Friedrich Graetz, Amir Al-Yusufi · **Abgabe:** So, 20.12.2026, 23:59
+> **Team:** Anes Rebahi, Friedrich Graetz, Amir Al-Yusufi
 
 Kombinierte Laborarbeit für die Modulteile **Webprogrammierung** (Single Page Application) und **API-Entwicklung** (HTTP Web-API) in einem Mono-Repository.
 
 ## Kurzbeschreibung
-SchulKompass ist ein webbasiertes Klassenbuch mit Schülerverwaltung für die Sekundarstufe I (Klassen 7 bis 10). Es ersetzt verstreute Excel-Listen durch einen zentralen, durchsuchbaren Datenbestand: Schüler und Klassen verwalten, Unterrichtsstunden samt Anwesenheit im Klassenbuch führen sowie Fehltage, Elternsprechtage und Klassentermine in einem Kalender einsehen. Zielgruppe sind Lehrkräfte weiterführender Schulen; nur Lehrkräfte können sich registrieren und anmelden. Die Vue-3-Single-Page-Application kommuniziert ausschließlich über die eigene REST-API (Express + SQLite) mit dem Backend; Authentifizierung, Pagination und Filterung liegen serverseitig. Lokale Notizen und die Theme-Einstellung bleiben im Browser (`localStorage`).
+SchulKompass ist ein webbasiertes Klassenbuch mit Schülerverwaltung für die Sekundarstufe I (Klassen 7 bis 10). Es ersetzt verstreute Excel-Listen durch einen zentralen, durchsuchbaren Datenbestand: Schüler und Klassen verwalten, Unterrichtsstunden samt Anwesenheit im Klassenbuch führen sowie Fehltage, Elternsprechtage und Klassentermine in einem Kalender einsehen. Zielgruppe sind Lehrkräfte; nur Lehrkräfte können sich registrieren und anmelden. Die Vue-3-Single-Page-Application kommuniziert ausschließlich über die eigene REST-API (Express + SQLite) mit dem Backend; Authentifizierung, Pagination und Filterung liegen serverseitig. Lokale Notizen und die Theme-Einstellung bleiben im Browser (`localStorage`).
 
 ## Repository-Struktur
 - `frontend/` – Single-Page-Application (**Vue 3**, Vue Router, Vite)
 - `backend/` – HTTP Web-API (**Express 5**, **SQLite** via better-sqlite3, **TypeScript**)
 - `docs/` – Projektdokumentation:
   - [`requirements-matrix.md`](./docs/requirements-matrix.md) – Endpoints ↔ Unterseiten
-  - [`architecture.md`](./docs/architecture.md) – Architektur, Datenmodell, Auth, ADRs
   - [`code-style.md`](./docs/code-style.md) – Code-Style, Doc-Kommentare, Tests
-  - [`wissenschaftlicher-text.md`](./docs/wissenschaftlicher-text.md) – fertiger wissenschaftlicher Text (Gliederung: [`wissenschaftlicher-text-gliederung.md`](./docs/wissenschaftlicher-text-gliederung.md))
-  - [`techstack.md`](./techstack.md) – Aufgabenstellung und Anforderungen
 - `Dockerfile`, `app.it25a.yml`, `.github/workflows/deploy.yml` – Deployment auf der IT25A-Plattform
 
 ## Funktionsumfang

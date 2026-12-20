@@ -4,7 +4,7 @@ import type { Db } from './util.ts'
 // Demo-Daten für eine leere Datenbank (entsprechen den Mock-Daten des Frontends).
 const CLASSES = ['7a', '7b', '7c', '8a', '8b', '8c', '9a', '9b', '9c', '10a', '10b', '10c']
 
-// Demo-Lehrkraft (ID 1, wird bei Stunden und Terminen als Lehrer eingetragen): Name, E-Mail, Fach, Passwort
+// Demo-Lehrkraft (ID 1): Name, E-Mail, Fach, Passwort
 const TEACHER = ['Max Mustermann', 'lehrer@schule.de', 'Mathematik', 'schulkompass123']
 
 // [Name, Klasse, Geburtsdatum, E-Mail, Status]; IDs ergeben sich aus der Reihenfolge (1–19)
@@ -57,7 +57,6 @@ const LESSONS = [
 
 /**
  * Füllt eine leere Datenbank mit Demo-Daten. Enthält sie schon Klassen, passiert nichts.
- * @returns `true`, wenn Daten eingefügt wurden
  */
 export function seedIfEmpty(db: Db): boolean {
   if ((db.prepare('SELECT COUNT(*) AS n FROM classes').get() as { n: number }).n > 0) return false
