@@ -1,4 +1,3 @@
-# Unverändert aus IT25A/deploy-workflows (examples/caller-deploy.yml) übernommen.
 name: Deploy
 
 on:
@@ -8,19 +7,16 @@ on:
     types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
 
-# One run per pull request (or main) at a time; a new push cancels the old preview run.
 concurrency:
   group: it25a-deploy-${{ github.event.pull_request.number || 'main' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# The reusable workflow can only use permissions that you grant here.
 permissions:
   contents: read
-  packages: write       # push images to ghcr.io
-  id-token: write       # authenticate to the deployer without a stored password
-  deployments: write    # mark preview deployments as inactive when the pull request is closed
-
+  packages: write       
+  id-token: write       
+  deployments: write    
 jobs:
   deploy:
     uses: IT25A/deploy-workflows/.github/workflows/deploy.yml@v1
-    secrets: inherit    # the workflow passes on only the secrets declared in app.it25a.yml
+    secrets: inherit   
