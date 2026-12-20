@@ -11,7 +11,7 @@ import { ApiError } from '../../api/client'
 
 const teacherSession = {
   token: 'tok',
-  user: { name: 'Max Mustermann', email: 'lehrer@schule.de', subject: 'Mathe', role: 'Lehrer' },
+  user: { name: 'Max Mustermann', email: 'lehrer@schule.de', subject: 'Mathe' },
 }
 
 function makeRouter() {
@@ -154,7 +154,7 @@ describe('AuthViews', () => {
   it('zeigt Profildaten, schaltet zwischen Hell und Dunkel um und loggt aus', async () => {
     setSession({
       token: 'tok-abc',
-      user: { name: 'Max Mustermann', email: 'lehrer@schule.de', subject: 'Mathe', role: 'Lehrer' },
+      user: { name: 'Max Mustermann', email: 'lehrer@schule.de', subject: 'Mathe' },
     })
     const router = makeRouter()
     await router.push('/profile')

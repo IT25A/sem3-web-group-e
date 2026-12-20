@@ -106,3 +106,32 @@ klassenbuch/
 1. Auf einen **API-Vertrag** einigen (Tabelle oben mit JSON-Beispielen).
 2. Frontend und Backend parallel entwickeln, das Frontend zunächst mit Mock-Daten.
 3. Reihenfolge: Backend-Grundgerüst → Frontend-Grundgerüst → Anbindung → Docker → Feinschliff.
+## Umsetzungsstand (Stand 20.12.2026)
+
+Abgleich mit den Vorgaben aus der Organisationspräsentation (Kano-Modell). Details: [`docs/requirements-matrix.md`](./docs/requirements-matrix.md).
+
+| Merkmal | Stand | Nachweis |
+|---|---|---|
+| Basis: SPA mit Framework (HTML/CSS/JS), ≥ 6 Unterseiten, ≥ 4 API-Interaktionen | ✔ | Vue 3, 13 Routen (12 Views + 404), 21 Endpoints |
+| Basis: Webseite nutzt alle Endpoints der API (Sonderfall Kombination) | ✔ | jeder Endpoint wird von einer View aufgerufen; Pfade/Methoden geprüft in `frontend/src/api/__tests__/endpoints.spec.js` |
+| Basis: wissenschaftlicher Text (3 Personen kombiniert ≥ 1800 Wörter, Quellen, kein Abstract) | ✔ | `docs/wissenschaftlicher-text.md` (ca. 2.600 Wörter); offen: Matrikelnummern, Betriebe, KI-Hinweis, PDF-Export |
+| Basis: Abgabe als Repository-Link, nur Commits vor Abgabe zählen | offen | Branch in `main` mergen und pushen, Repo für `hwr-rahnl` freigeben |
+| 12 Unterseiten / 9 API-Interaktionen und Endpoints | ✔ | 13 Routen; die 9 Endpoints der Tabelle oben sind alle umgesetzt |
+| Einhaltung von Standards | ✔ | semantisches HTML, keine deprecated APIs, `prefers-reduced-motion`, ESLint + Prettier |
+| Formular mit > 3 Feldern und Submit-Logik | ✔ | Schülerformular (5), Registrierung (5), Terminformular (7), Klassenbuch-Eintrag (5) |
+| CRUD mit Local-/SessionStorage/IndexedDB | ✔ | `/saved` (localStorage, `storage/notes.js`) |
+| Kommentare an jeder public-Funktion | ✔ | JSDoc im Frontend, TSDoc an allen Route-Handlern und exportierten Funktionen im Backend |
+| Vollständige CRUD-Funktionalität | ✔ | Schüler (alle 4), Klassenbuch-Einträge (inkl. `DELETE /api/lessons/:id`), Termine |
+| Pagination und komplexer Filter (≥ 3 Eigenschaften) | ✔ | `GET /api/students` (`page`, `limit`, `name`, `class`, `status`) |
+| Richardson-Maturity-Model Level 2 | ✔ | Ressourcen-URIs, HTTP-Verben, Statuscodes; kein HATEOAS (Level 3) |
+| Registrierung und Authentifizierung | ✔ | `POST /api/auth/register`, `/login`, Bearer-Token, scrypt-Hash; alle Schul-Daten nur mit Anmeldung (`401` sonst) |
+| Dark-/Light-Mode, Design, Animationen, Responsive | ✔ | CSS-Variablen, `prefers-color-scheme` + Umschalter, Transitions/Keyframes, Media-Queries |
+| Persistierung aller Ressourcen in einer Datenbank | ✔ | SQLite (`backend/src/db.ts`); nur private Notizen, Theme und Session liegen bewusst im Browser |
+| Automatisierte Tests (≥ 30 % Line-Coverage) | ✔ | Backend 12 Tests / 99 %, Frontend 77 Tests / ca. 96 % |
+| Dokumentation als Markdown | ✔ | `README.md`, `docs/architecture.md`, `docs/code-style.md`, `docs/requirements-matrix.md` |
+
+**Bewusste Abweichungen von der Empfehlung oben**
+- **Ein Container statt Docker Compose mit nginx:** Die IT25A-Plattform erwartet genau ein `Dockerfile` und eine `app.it25a.yml`. Express liefert deshalb `/api` und das gebaute Frontend selbst aus (gleiche Origin, kein CORS, kein nginx nötig).
+- **Nur Lehrkräfte als Benutzer:** Schüler- und Sekretariats-Konten sowie Rollen gibt es nicht; ebenso keine Schüler-Einträge (`POST /students/:id/entries` entfällt). Die Schülerverwaltung ist eine Lehrer-Funktion.
+- **Frontend in JavaScript statt TypeScript** (laut Tabelle erlaubt), Backend in TypeScript ohne Build-Schritt.
+- **Nicht umgesetzt (optional/Begeisterung):** WebAssembly-Auslagerung (bewusst entfernt, zusammen mit der Statistikseite), RMM Level 3, OAuth2/OIDC, externe API (Nager.Date), `GET /api/classes/:id/absences` (deckt der Kalender mit Klassenfilter ab).

@@ -3,7 +3,6 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { createAppointment, deleteAppointment, getCalendar } from '../api/calendar'
 import { listClasses, listClassStudents } from '../api/classes'
 import { formatApiError } from '../api/client'
-import { isTeacher, userRole } from '../stores/auth'
 import { showToast } from '../stores/toast'
 import {
   buildMonthGrid,
@@ -44,9 +43,6 @@ const resetCount = ref(0)
 const gridRef = ref(null)
 
 let requestSeq = 0
-
-/** Schüler sehen nur ihre eigenen Daten und haben weder Filter noch Formular. */
-const isStudentView = computed(() => userRole.value === 'Schueler')
 
 const monthTitle = computed(() => formatMonthTitle(viewYear.value, viewMonth.value))
 const monthCells = computed(() => buildMonthGrid(viewYear.value, viewMonth.value))
@@ -261,12 +257,10 @@ watch(classFilter, async (classId) => {
 })
 
 onMounted(async () => {
-  if (!isStudentView.value) {
-    try {
-      classes.value = await listClasses()
-    } catch (err) {
-      error.value = formatApiError(err, 'Klassen konnten nicht geladen werden.')
-    }
+  try {
+    classes.value = await listClasses()
+  } catch (err) {
+    error.value = formatApiError(err, 'Klassen konnten nicht geladen werden.')
   }
   await load()
 })
@@ -278,12 +272,7 @@ onMounted(async () => {
       <div>
         <h2 id="calendar-heading">Fehltage &amp; Termine</h2>
         <p class="page-subtitle" data-test="calendar-subtitle">
-          <template v-if="isStudentView">
-            Deine Fehltage, deine Elternsprechtage und die Klassentermine deiner Klasse.
-          </template>
-          <template v-else>
-            Fehltage aus dem Klassenbuch sowie Elternsprechtage und Klassentermine.
-          </template>
+          Fehltage aus dem Klassenbuch sowie Elternsprechtage und Klassentermine.
         </p>
       </div>
       <div class="calendar-nav">
@@ -344,7 +333,7 @@ onMounted(async () => {
       </button>
     </div>
 
-    <div v-if="!isStudentView" class="calendar-filters">
+    <div class="calendar-filters">
       <div class="field">
         <label for="cal-filter-type">Eintragstyp filtern</label>
         <select id="cal-filter-type" v-model="typeFilter">
@@ -436,7 +425,6 @@ onMounted(async () => {
         :selected-date="selectedDate"
         :entries="selectedDayEntries"
         :classes="classes"
-        :can-edit="isTeacher"
         :preferred-class-id="classFilter"
         :saving="saving"
         :submit-error="formError"

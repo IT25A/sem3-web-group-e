@@ -15,7 +15,6 @@ describe('auth store', () => {
       name: 'Max Mustermann',
       email: 'lehrer@schule.de',
       subject: 'Mathe',
-      role: 'Lehrer',
     }
     setSession({ user, token: 'tok-123' })
 
@@ -35,7 +34,7 @@ describe('auth store', () => {
 
   it('lädt eine gültige Session aus LocalStorage beim Modulstart', async () => {
     const saved = {
-      user: { name: 'Lisa', email: 'lisa@schule.de', subject: 'Deutsch', role: 'Lehrer' },
+      user: { name: 'Lisa', email: 'lisa@schule.de', subject: 'Deutsch' },
       token: 'persisted-token',
     }
     localStorage.setItem('schulkompass.auth', JSON.stringify(saved))

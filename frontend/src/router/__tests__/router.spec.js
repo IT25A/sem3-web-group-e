@@ -42,9 +42,16 @@ describe('router', () => {
     expect(router.currentRoute.value.query.redirect).toBe('/profile')
   })
 
+  it('schützt alle Schul-Seiten (Schüler, Klassen, Klassenbuch)', async () => {
+    for (const path of ['/students', '/students/1', '/classes', '/classbook']) {
+      await router.push(path)
+      expect([path, router.currentRoute.value.name]).toEqual([path, 'login'])
+    }
+  })
+
   it('erlaubt angemeldeten Nutzern den Zugriff und setzt den Seitentitel', async () => {
     setSession({
-      user: { name: 'Max', email: 'lehrer@schule.de', subject: 'Mathe', role: 'Lehrer' },
+      user: { name: 'Max', email: 'lehrer@schule.de', subject: 'Mathe' },
       token: 'tok-1',
     })
 

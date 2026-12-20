@@ -87,8 +87,8 @@ onMounted(() => {
       <nav id="main-nav" class="main-nav" :class="{ open: menuOpen }" aria-label="Hauptnavigation">
         <div class="nav-links">
           <RouterLink to="/">Kalender</RouterLink>
-          <RouterLink to="/students">Schüler</RouterLink>
-          <RouterLink to="/classes">Klassen</RouterLink>
+          <RouterLink v-if="isAuthenticated" to="/students">Schüler</RouterLink>
+          <RouterLink v-if="isAuthenticated" to="/classes">Klassen</RouterLink>
           <RouterLink v-if="isAuthenticated" to="/classbook">Klassenbuch</RouterLink>
           <RouterLink to="/saved">Gespeichert</RouterLink>
         </div>

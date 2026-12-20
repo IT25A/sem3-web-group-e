@@ -17,7 +17,8 @@ seedIfEmpty(db)
 const server = createApp(db, dir).listen(0)
 let base = ''
 
-async function api(path: string, { method = 'GET', body, token }: { method?: string; body?: unknown; token?: string } = {}) {
+// Standardmäßig als angemeldete Lehrkraft; `token: ''` ruft ohne Anmeldung auf.
+async function api(path: string, { method = 'GET', body, token = teacher }: { method?: string; body?: unknown; token?: string } = {}) {
   const res = await fetch(`${base}${path}`, {
     method,
     headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
@@ -30,12 +31,10 @@ const login = async (email = 'lehrer@schule.de', password = 'schulkompass123') =
   (await api('/api/auth/login', { method: 'POST', body: { email, password } })).body.token as string
 
 let teacher = ''
-let pupil = ''
 before(async () => {
   await once(server, 'listening')
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
   teacher = await login()
-  pupil = await login('schueler@schule.de', 'schulkompass')
 })
 after(() => {
   server.close()
@@ -48,7 +47,7 @@ describe('Auth', () => {
     const user = { name: 'Anna', email: 'anna@x.de', subject: 'Physik', password: 'pw' }
     const created = await api('/api/auth/register', { method: 'POST', body: user })
     assert.equal(created.status, 201)
-    assert.equal(created.body.user.role, 'Lehrer')
+    assert.deepEqual(created.body.user, { name: 'Anna', email: 'anna@x.de', subject: 'Physik' })
     assert.equal((await api('/api/auth/register', { method: 'POST', body: user })).status, 409)
     assert.equal((await api('/api/auth/register', { method: 'POST', body: { name: 'X' } })).status, 400)
 
@@ -58,15 +57,15 @@ describe('Auth', () => {
     assert.ok(wrong.body.error.message)
   })
 
-  it('speichert nur einen Hash und liefert Schülerkonten die Klasse', async () => {
+  it('speichert nur einen Hash des Passworts', () => {
     const row = db.prepare("SELECT password_hash FROM users WHERE email = 'lehrer@schule.de'").get() as { password_hash: string }
     assert.ok(!row.password_hash.includes('schulkompass123'))
-    const res = await api('/api/auth/login', { method: 'POST', body: { email: 'schueler@schule.de', password: 'schulkompass' } })
-    assert.equal(res.body.user.class, '10a')
   })
 
-  it('verlangt für Schreibzugriffe ein Token (401)', async () => {
-    assert.equal((await api('/api/students/1', { method: 'DELETE' })).status, 401)
+  it('verlangt für Schul-Daten ein gültiges Token (401)', async () => {
+    for (const [method, path] of [['GET', '/api/students'], ['GET', '/api/classes'], ['GET', '/api/lessons'], ['GET', '/api/calendar'], ['DELETE', '/api/students/1']]) {
+      assert.equal((await api(path, { method, token: '' })).status, 401, `${method} ${path}`)
+    }
     assert.equal((await api('/api/students/1', { method: 'DELETE', token: 'kaputt' })).status, 401)
   })
 })
@@ -81,15 +80,14 @@ describe('Schüler', () => {
     assert.equal((await api('/api/students?class=13z')).body.total, 0)
   })
 
-  it('liefert Detail mit Einträgen und Fehltagen', async () => {
+  it('liefert das Detail mit den Fehltagen aus dem Klassenbuch', async () => {
     const detail = (await api('/api/students/19')).body
     assert.equal(detail.name, 'Hans Meyer')
     assert.equal(detail.absences.length, 2)
-    assert.equal((await api('/api/students/1')).body.entries.length, 2)
     assert.equal((await api('/api/students/999')).status, 404)
   })
 
-  it('legt an, ändert, ergänzt Einträge und löscht', async () => {
+  it('legt an, ändert und löscht', async () => {
     const lisa = { name: 'Lisa Neu', class: '8a', birthdate: '2012-01-01' }
     const created = await api('/api/students', { method: 'POST', token: teacher, body: lisa })
     assert.equal(created.status, 201)
@@ -99,12 +97,9 @@ describe('Schüler', () => {
     const changed = await api(`/api/students/${id}`, { method: 'PUT', token: teacher, body: { ...lisa, class: '9b', status: 'krank' } })
     assert.deepEqual([changed.body.class, changed.body.status], ['9b', 'krank'])
 
-    const entry = await api(`/api/students/${id}/entries`, { method: 'POST', token: teacher, body: { type: 'Note', date: '2026-12-18', note: '1' } })
-    assert.equal(entry.status, 201)
-    assert.equal((await api(`/api/students/${id}`)).body.entries.length, 1)
-
     assert.equal((await api(`/api/students/${id}`, { method: 'DELETE', token: teacher })).status, 204)
     assert.equal((await api(`/api/students/${id}`)).status, 404)
+    assert.equal((await api(`/api/students/${id}`, { method: 'DELETE' })).status, 404)
   })
 
   it('lehnt unvollständige Daten und unbekannte Klassen ab (400)', async () => {
@@ -112,7 +107,6 @@ describe('Schüler', () => {
     assert.equal((await post({ name: '', class: '8a', birthdate: '2012-01-01' })).status, 400)
     assert.equal((await post({ name: 'Lisa', class: '13z', birthdate: '2012-01-01' })).status, 400)
     assert.equal((await post({ name: 'Lisa', class: '8a', birthdate: '2012-01-01', status: 'tot' })).status, 400)
-    assert.equal((await api('/api/students/1/entries', { method: 'POST', token: teacher, body: { type: 'Lob' } })).status, 400)
   })
 })
 
@@ -156,14 +150,31 @@ describe('Klassenbuch', () => {
     assert.equal((await att({ studentId: 1, status: 'krank' })).status, 400)
     assert.equal((await att({ studentId: 8, status: 'tot' })).status, 400)
     assert.equal((await api('/api/lessons', { method: 'POST', token: teacher, body: { classId: 10, subject: 'X' } })).status, 400)
+
+    const remove = (token?: string) => api(`/api/lessons/${id}`, { method: 'DELETE', token })
+    assert.equal((await remove('')).status, 401)
+    assert.equal((await remove()).status, 204)
+    assert.equal((await api(`/api/lessons/${id}`)).status, 404)
+    assert.equal((await remove()).status, 404)
   })
 })
 
 describe('Kalender', () => {
-  it('verlangt Login und liefert Schülern nur ihre eigenen Einträge', async () => {
-    assert.equal((await api('/api/calendar')).status, 401)
-    const own = (await api('/api/calendar?studentId=2', { token: pupil })).body.events as { studentId: number | null }[]
-    assert.ok(own.length > 0 && own.every((e) => e.studentId === 19 || e.studentId === null))
+  it('liefert Fehltage und Termine, filtert und verwaltet Termine', async () => {
+    type Event = { type: string; kind: string; studentId: number | null }
+    const events = async (query = '') => (await api(`/api/calendar${query}`)).body.events as Event[]
+    const all = await events()
+    assert.deepEqual([all.filter((e) => e.type === 'absence').length, all.filter((e) => e.type === 'appointment').length], [6, 7])
+    assert.equal((await events('?classId=10')).length, 7)
+    assert.ok((await events('?studentId=2')).every((e) => e.studentId === 2 || e.studentId === null))
+
+    const post = (body: object) => api('/api/appointments', { method: 'POST', body })
+    const meeting = await post({ classId: 10, studentId: 8, date: '2027-02-02', title: 'Gespräch' })
+    assert.equal(meeting.status, 201)
+    assert.equal((await post({ classId: 10, studentId: 1, date: '2027-02-02', title: 'X' })).status, 400)
+    assert.equal((await events('?from=2027-02-01&to=2027-02-28'))[0]?.kind, 'Elternsprechtag')
+    assert.equal((await api(`/api/appointments/${meeting.body.id}`, { method: 'DELETE' })).status, 204)
+    assert.equal((await api(`/api/appointments/${meeting.body.id}`, { method: 'DELETE' })).status, 404)
   })
 })
 

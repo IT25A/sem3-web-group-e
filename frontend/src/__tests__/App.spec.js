@@ -64,7 +64,7 @@ describe('App', () => {
     expect(wrapper.text()).not.toContain('Logout')
 
     setSession({
-      user: { name: 'Max', email: 'lehrer@schule.de', subject: 'Mathe', role: 'Lehrer' },
+      user: { name: 'Max', email: 'lehrer@schule.de', subject: 'Mathe' },
       token: 'tok-1',
     })
     await wrapper.vm.$nextTick()

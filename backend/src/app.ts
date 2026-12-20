@@ -30,6 +30,7 @@ export function createApp(db: Db, staticDir?: string): Express {
   const app = express()
   app.use(express.json())
 
+  /** GET /api/health – Lebenszeichen für Docker-Healthcheck und API-Status im Frontend. Antwort 200 `{status:'ok'}`. */
   app.get('/api/health', (_req, res) => void res.json({ status: 'ok' }))
   app.use('/api/auth', authRouter(db))
   app.use('/api/students', studentsRouter(db))

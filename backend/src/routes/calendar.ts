@@ -13,24 +13,23 @@ function conditions(parts: [string, string | number | undefined][]) {
 
 /**
  * Kalender (`GET /api/calendar`) und Termine (`POST/DELETE /api/appointments`).
- * Der Kalender zeigt Fehltage (aus der Anwesenheit) und Termine. Lehrer/Sekretariat sehen alle Klassen
- * (filterbar), Schüler nur eigene Fehltage, eigene Elternsprechtage und die Klassentermine ihrer Klasse.
+ * Der Kalender zeigt Fehltage (aus der Anwesenheit) und Termine aller Klassen, filterbar nach Klasse und Schüler.
  */
 export function calendarRouter(db: Db): Router {
   const router = Router()
   const login = requireLogin(db)
   const classOf = db.prepare('SELECT class_id AS classId FROM students WHERE id = ?')
 
+  /**
+   * GET /api/calendar – Fehltage (aus der Anwesenheit, pro Schüler und Tag verdichtet) und Termine.
+   * Query: `classId`, `studentId`, `from`, `to` (alle optional). Mit `studentId` erscheinen dessen Fehltage und Elternsprechtage
+   * sowie die Klassentermine seiner Klasse. Antwort 200 `{events}`; 401 ohne Login.
+   */
   router.get('/calendar', login, (req, res) => {
-    const user = req.user!
     const from = text(req.query.from)
     const to = text(req.query.to)
     let classId = Number(req.query.classId) || undefined
-    let studentId = Number(req.query.studentId) || undefined
-    if (user.role === 'Schueler') {
-      studentId = user.studentId ?? -1
-      classId = undefined
-    }
+    const studentId = Number(req.query.studentId) || undefined
     if (studentId) {
       const own = classOf.get(studentId) as { classId: number } | undefined
       if (!own) return void res.json({ events: [] })
@@ -62,7 +61,7 @@ export function calendarRouter(db: Db): Router {
       severity: number
     }[]
 
-    // Termine der Klasse; bei einem Schüler nur Klassentermine und seine eigenen Elternsprechtage.
+    // Termine der Klasse; bei einem Schüler-Filter nur Klassentermine und seine eigenen Elternsprechtage.
     const appointmentFilter = conditions([
       ['a.class_id = ?', classId],
       ['a.date >= ?', from],
@@ -120,7 +119,10 @@ export function calendarRouter(db: Db): Router {
     res.json({ events })
   })
 
-  // Termin anlegen: mit studentId = Elternsprechtag, ohne = Klassentermin für die ganze Klasse.
+  /**
+   * POST /api/appointments – legt einen Termin an: mit `studentId` ein Elternsprechtag, ohne ein Klassentermin.
+   * Body: `classId`, `date`, `title`, `studentId?`, `startTime?`, `endTime?`, `note?`. Antwort 201; 400 bei ungültigen Daten, 401 ohne Login.
+   */
   router.post('/appointments', login, (req, res) => {
     const classId = Number(req.body?.classId)
     const studentId = Number(req.body?.studentId) || null
@@ -140,6 +142,7 @@ export function calendarRouter(db: Db): Router {
     res.status(201).json({ id: Number(lastInsertRowid), classId, studentId, date, title })
   })
 
+  /** DELETE /api/appointments/:id – löscht einen Termin. Antwort 204; 401 ohne Login, 404 bei unbekannter ID. */
   router.delete('/appointments/:id', login, (req, res) => {
     if (!db.prepare('DELETE FROM appointments WHERE id = ?').run(idParam(req.params.id)).changes) {
       fail(404, 'Termin nicht gefunden.')

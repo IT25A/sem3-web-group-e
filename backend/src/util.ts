@@ -9,8 +9,6 @@ export interface User {
   name: string
   email: string
   subject: string
-  role: string
-  studentId: number | null
 }
 
 declare global {
@@ -67,7 +65,7 @@ export function newSession(db: Db, userId: number): string {
 /** Middleware: verlangt `Authorization: Bearer <token>` (sonst 401) und setzt `req.user`. */
 export function requireLogin(db: Db): RequestHandler {
   const find = db.prepare(
-    `SELECT u.id, u.name, u.email, u.subject, u.role, u.student_id AS studentId
+    `SELECT u.id, u.name, u.email, u.subject
      FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?`,
   )
   return (req, _res, next) => {

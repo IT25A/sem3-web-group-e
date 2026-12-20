@@ -9,11 +9,10 @@ export const LUKAS = {
   birthdate: '2013-03-12',
   email: 'lukas.bergmann@schule.de',
   status: 'anwesend',
-  entries: [{ id: 1, type: 'Bemerkung', date: '2026-12-01', note: 'Referat sehr gut gehalten' }],
   absences: [],
 }
 
-export const EMILIA = { ...LUKAS, id: 2, name: 'Emilia Richter', class: '10a', entries: [] }
+export const EMILIA = { ...LUKAS, id: 2, name: 'Emilia Richter', class: '10a' }
 
 /** Ersetzt `getStudent` durch eine Fake-Antwort für die IDs 1 und 2 (sonst 404). */
 export function mockGetStudent() {

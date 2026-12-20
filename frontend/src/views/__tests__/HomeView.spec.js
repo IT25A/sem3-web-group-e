@@ -14,8 +14,8 @@ const { default: HomeView } = await import('../HomeView.vue')
 
 const RouterLink = { props: ['to'], template: '<a :href="to"><slot /></a>' }
 const mountHome = () => mount(HomeView, { global: { stubs: { RouterLink } } })
-const login = (role) =>
-  setSession({ user: { name: 'Test', email: 't@schule.de', subject: '', role }, token: 't' })
+const login = () =>
+  setSession({ user: { name: 'Test', email: 't@schule.de', subject: '' }, token: 't' })
 
 const base = {
   startTime: '',
@@ -74,12 +74,12 @@ afterEach(() => {
 describe('HomeView (Kalender als Startseite)', () => {
   it('zeigt Gästen nur die Anmelde-Aufforderung', () => {
     const wrapper = mountHome()
-    expect(wrapper.text()).toContain('nach der Anmeldung')
+    expect(wrapper.text()).toContain('angemeldete Lehrkräfte')
     expect(getCalendar).not.toHaveBeenCalled()
   })
 
   it('lädt den sichtbaren Monat und zeigt Kennzahlen, Chips und Tagesliste', async () => {
-    login('Lehrer')
+    login()
     const wrapper = mountHome()
     await flushPromises()
 
@@ -100,7 +100,7 @@ describe('HomeView (Kalender als Startseite)', () => {
   })
 
   it('wechselt den Monat per Button und Tastatur und lädt neu', async () => {
-    login('Lehrer')
+    login()
     const wrapper = mountHome()
     await flushPromises()
 
@@ -120,7 +120,7 @@ describe('HomeView (Kalender als Startseite)', () => {
   })
 
   it('filtert per Kennzahl-Pill und nach Klasse/Schüler', async () => {
-    login('Lehrer')
+    login()
     const wrapper = mountHome()
     await flushPromises()
 
@@ -141,7 +141,7 @@ describe('HomeView (Kalender als Startseite)', () => {
   })
 
   it('legt Termine an (mit Schüler = Elternsprechtag, ohne = Klassentermin) und löscht sie', async () => {
-    login('Lehrer')
+    login()
     const wrapper = mountHome()
     await flushPromises()
 
@@ -178,7 +178,7 @@ describe('HomeView (Kalender als Startseite)', () => {
   })
 
   it('zeigt Serverfehler und erlaubt erneutes Laden', async () => {
-    login('Lehrer')
+    login()
     vi.mocked(getCalendar).mockRejectedValueOnce(new Error('Offline'))
     const wrapper = mountHome()
     await flushPromises()
@@ -187,21 +187,5 @@ describe('HomeView (Kalender als Startseite)', () => {
     await wrapper.get('[role="alert"] button').trigger('click')
     await flushPromises()
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
-  })
-
-  it('zeigt Schülern weder Filter noch Formular, Sekretariat nur Filter', async () => {
-    login('Schueler')
-    const pupilView = mountHome()
-    await flushPromises()
-    expect(pupilView.find('#cal-filter-class').exists()).toBe(false)
-    expect(pupilView.find('.calendar-form').exists()).toBe(false)
-    expect(listClasses).not.toHaveBeenCalled()
-    pupilView.unmount()
-
-    login('Sekretariat')
-    const office = mountHome()
-    await flushPromises()
-    expect(office.find('#cal-filter-class').exists()).toBe(true)
-    expect(office.find('.calendar-form').exists()).toBe(false)
   })
 })

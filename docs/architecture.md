@@ -9,7 +9,7 @@
 ```text
 +-----------------------+      HTTP / JSON      +-----------------------+      SQL       +-----------------+
 |   frontend/ (SPA)     | <-------------------> |   backend/ (Web-API)  | <------------> |  SQLite-Datei   |
-|  - 13 Unterseiten     |   Bearer-Token        |  - 21 Endpoints       |   better-      |  schulkompass.db|
+|  - 13 Unterseiten     |   Bearer-Token        |  - 22 Endpoints       |   better-      |  schulkompass.db|
 |  - localStorage       |                       |  - Auth, Kalender     |   sqlite3      |                 |
 +-----------------------+                       +-----------------------+                +-----------------+
 ```
@@ -50,11 +50,10 @@
 
 | Entität | Felder & Typen | Beziehungen | Tabelle |
 |---|---|---|---|
-| `User` | `id, name, email, subject, role (Lehrer/Sekretariat/Schueler), student_id?, password_hash` | `1:n` zu `Session`, `Lesson`; Schülerkonto → `Student` | `users` |
+| `User` (Lehrkraft) | `id, name, email, subject, password_hash` | `1:n` zu `Session`, `Lesson`, `Appointment` | `users` |
 | `Session` | `token, user_id` | `n:1` zu `User` | `sessions` |
 | `Class` | `id, name` (z. B. `10a`) | `1:n` zu `Student`, `Lesson`, `Appointment` | `classes` |
-| `Student` | `id, name, class_id, birthdate, email, status` | `n:1` zu `Class`, `1:n` zu `Entry`, `Attendance` | `students` |
-| `Entry` | `id, student_id, type (Fehlzeit/Note/Bemerkung), date, note` | `n:1` zu `Student` (CASCADE) | `entries` |
+| `Student` | `id, name, class_id, birthdate, email, status` | `n:1` zu `Class`, `1:n` zu `Attendance`, `Appointment` | `students` |
 | `Lesson` (Klassenbuch-Eintrag) | `id, class_id, teacher_id, subject, date, period, topic, homework` | `n:1` zu `Class`, `1:n` zu `Attendance` | `lessons` |
 | `Attendance` | `lesson_id, student_id, status, note` | `n:1` zu `Lesson` und `Student` (CASCADE) | `attendance` |
 | `Appointment` | `id, class_id, student_id?, date, start_time, end_time, title, note` | `n:1` zu `Class`, optional `Student` | `appointments` |
@@ -65,10 +64,9 @@
 ## 4. Querschnittskonzepte
 
 ### 4.1 Authentifizierung & Registrierung
-- **Registrierung:** `POST /api/auth/register` legt ein Lehrerkonto an. Passwörter werden mit scrypt (Salt) gehasht. Statuscodes `201` / `409` / `400`.
-- **Login:** `POST /api/auth/login` liefert ein zufälliges Bearer-Token (Tabelle `sessions`). Schreibende Endpoints verlangen es (`401` sonst); lesende sind öffentlich, der Kalender verlangt Login.
-- **Frontend:** Token in `localStorage` (`schulkompass.auth`), Header `Authorization: Bearer <token>` in `api/client.js`, Routenschutz über `authGuard` (`requiresAuth`). Nach Login/Registrierung geht es zur Startseite (Kalender); Redirect-Ziele von außen werden blockiert.
-- **Rollen:** Nur im Kalender serverseitig relevant (Schüler sehen nur Eigenes); die Oberfläche blendet Bearbeiten-Funktionen für Schüler aus.
+- **Registrierung:** `POST /api/auth/register` legt ein Lehrerkonto an (es gibt nur Lehrkräfte, keine Rollen). Passwörter werden mit scrypt (Salt) gehasht. Statuscodes `201` / `409` / `400`.
+- **Login:** `POST /api/auth/login` liefert ein zufälliges Bearer-Token (Tabelle `sessions`). Alle Schul-Daten (Klassen, Schüler, Klassenbuch, Kalender, Termine) verlangen es (`401` sonst); öffentlich sind nur Registrierung, Login und `/api/health`.
+- **Frontend:** Token in `localStorage` (`schulkompass.auth`), Header `Authorization: Bearer <token>` in `api/client.js`, Routenschutz über `authGuard` (`requiresAuth`). Nach Login/Registrierung geht es zur Startseite (Kalender); Redirect-Ziele von außen werden blockiert. Antwortet das Backend auf einen angemeldeten Aufruf mit `401` (Token ungültig, z. B. nach Neustart oder Datenbank-Reset), beendet der HTTP-Client die Sitzung und leitet zum Login weiter.
 
 ### 4.2 REST-Reifegrad & Fehlerformat
 - **Level 2** des Richardson Maturity Models: Ressourcen-URIs, korrekte Methoden (`GET`/`POST`/`PUT`/`DELETE`), semantische Statuscodes; kein HATEOAS.
@@ -84,16 +82,16 @@
 ### 4.5 Kalender (Startseite)
 - **Umsetzung:** Eigene Komponenten ohne Bibliothek: `AbsenceCalendar.vue` (Monatsraster, Kennzahlen-Pills, Filter, Chips, Tastaturnavigation) und `CalendarDayPanel.vue` (Tagesliste, Terminformular); Hilfsfunktionen in `utils/calendar.js`.
 - **Kategorien/Farben:** Krank, Fehlzeit (entschuldigt/unentschuldigt), Klassentermin, Elternsprechtag (CSS-Variablen `--cal-*` in `base.css`, Light/Dark).
-- **Daten:** `GET /api/calendar` fasst Anwesenheit aus den Klassenbuch-Stunden (pro Schüler und Tag), Fehlzeit-Einträge und Termine zusammen; das Frontend lädt den sichtbaren Monatsraster.
-- **Sichtbarkeit:** Lehrer/Sekretariat sehen alle Klassen (Filter Klasse/Schüler serverseitig). Schüler sehen nur eigene Fehltage, eigene Elternsprechtage und Klassentermine ihrer Klasse; fremde Filter werden serverseitig ignoriert. Gäste sehen eine Anmelde-Aufforderung.
+- **Daten:** `GET /api/calendar` fasst Anwesenheit aus den Klassenbuch-Stunden (pro Schüler und Tag) und Termine zusammen; das Frontend lädt den sichtbaren Monatsraster.
+- **Sichtbarkeit:** Angemeldete Lehrkräfte sehen alle Klassen (Filter Klasse/Schüler serverseitig; mit Schüler-Filter erscheinen dessen Fehltage und Elternsprechtage plus die Klassentermine seiner Klasse). Gäste sehen eine Anmelde-Aufforderung.
 - **Barrierefreiheit:** Tageszellen mit sprechendem `aria-label`, Pfeiltasten/Bild auf/ab zur Navigation, Pills als `aria-pressed`-Schalter.
 
 ### 4.6 Designsystem & Barrierefreiheit
 CSS-Custom-Properties für Light-/Dark-Mode in `base.css` (`color-scheme`), WCAG-2.1-AA-Kontraste, Skip-Link, sichtbarer Fokus (`:focus-visible`), `aria-live`-Statusmeldungen, `prefers-reduced-motion`, responsives Layout mit mobilem Menü.
 
 ### 4.7 Tests
-- **Backend:** 12 API-Tests (`node:test`, In-Memory-SQLite, ca. 97 % Line-Coverage).
-- **Frontend:** 78 Tests in 19 Dateien (Vitest + Vue Test Utils, ca. 96 % Line-Coverage); die API-Module werden in Views-Tests gemockt, `endpoints.spec.js` prüft Pfade, Methoden und Auth-Header aller Endpoints.
+- **Backend:** 12 API-Tests (`node:test`, In-Memory-SQLite, ca. 99 % Line-Coverage).
+- **Frontend:** 77 Tests in 19 Dateien (Vitest + Vue Test Utils, ca. 96 % Line-Coverage); die API-Module werden in Views-Tests gemockt, `endpoints.spec.js` prüft Pfade, Methoden und Auth-Header aller Endpoints.
 
 ---
 

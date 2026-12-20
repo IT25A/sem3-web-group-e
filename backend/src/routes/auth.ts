@@ -7,24 +7,22 @@ interface UserRow {
   name: string
   email: string
   subject: string
-  role: string
   password_hash: string
-  class: string | null
 }
 
 /** Registrierung und Login (`/api/auth`). Antwort: `{ token, user }`. */
 export function authRouter(db: Db): Router {
   const router = Router()
-  const byEmail = db.prepare(
-    `SELECT u.*, c.name AS class FROM users u
-     LEFT JOIN students s ON s.id = u.student_id LEFT JOIN classes c ON c.id = s.class_id
-     WHERE u.email = ?`,
-  )
+  const byEmail = db.prepare('SELECT * FROM users WHERE email = ?')
   const session = (user: UserRow) => ({
     token: newSession(db, user.id),
-    user: { name: user.name, email: user.email, subject: user.subject, role: user.role, class: user.class ?? undefined },
+    user: { name: user.name, email: user.email, subject: user.subject },
   })
 
+  /**
+   * POST /api/auth/register – legt eine Lehrkraft an (Passwort als scrypt-Hash) und meldet sie an.
+   * Body: `name`, `email`, `password`, `subject?`. Antwort 201 `{token, user}`; 400 bei fehlenden Feldern, 409 bei doppelter E-Mail.
+   */
   router.post('/register', (req, res) => {
     const name = text(req.body?.name)
     const email = text(req.body?.email)
@@ -40,6 +38,10 @@ export function authRouter(db: Db): Router {
     res.status(201).json(session(byEmail.get(email) as UserRow))
   })
 
+  /**
+   * POST /api/auth/login – prüft E-Mail und Passwort und liefert ein neues Bearer-Token.
+   * Antwort 200 `{token, user}`; 401 bei falschen Zugangsdaten.
+   */
   router.post('/login', (req, res) => {
     const user = byEmail.get(text(req.body?.email)) as UserRow | undefined
     if (!user || !checkPassword(String(req.body?.password ?? ''), user.password_hash)) {

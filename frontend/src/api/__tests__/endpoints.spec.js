@@ -4,15 +4,15 @@ import { login, register } from '../auth'
 import { getCalendar, createAppointment, deleteAppointment } from '../calendar'
 import { addClassStudent, createClass, listClasses, listClassStudents } from '../classes'
 import { getApiHealth } from '../health'
-import { createLesson, getLesson, listLessons, setAttendance, updateLesson } from '../lessons'
 import {
-  addStudentEntry,
-  createStudent,
-  deleteStudent,
-  getStudent,
-  listStudents,
-  updateStudent,
-} from '../students'
+  createLesson,
+  deleteLesson,
+  getLesson,
+  listLessons,
+  setAttendance,
+  updateLesson,
+} from '../lessons'
+import { createStudent, deleteStudent, getStudent, listStudents, updateStudent } from '../students'
 
 let fetchMock
 
@@ -25,7 +25,7 @@ beforeEach(() => {
     json: async () => ({}),
   })
   vi.stubGlobal('fetch', fetchMock)
-  setSession({ token: 'tok', user: { name: 'Max', role: 'Lehrer' } })
+  setSession({ token: 'tok', user: { name: 'Max' } })
 })
 
 afterEach(() => vi.restoreAllMocks())
@@ -52,7 +52,7 @@ describe('API-Contract (Pfade, Methoden, Auth-Header)', () => {
     expectCall('/auth/login', 'POST', { email: 'm@x.de', password: 'pw' }, false)
   })
 
-  it('Schüler: Liste mit Filtern, Detail, Anlegen, Ändern, Löschen, Eintrag', async () => {
+  it('Schüler: Liste mit Filtern, Detail, Anlegen, Ändern, Löschen', async () => {
     await listStudents({ page: 2, limit: 5, name: ' Anna ', class: '10a', status: '' })
     expectCall('/students?page=2&limit=5&class=10a&name=Anna', 'GET')
     await getStudent('42/x')
@@ -64,9 +64,6 @@ describe('API-Contract (Pfade, Methoden, Auth-Header)', () => {
     expectCall('/students/42', 'PUT', data)
     await deleteStudent(42)
     expectCall('/students/42', 'DELETE')
-    const entry = { type: 'Bemerkung', date: '2026-12-18', note: 'Top' }
-    await addStudentEntry(42, entry)
-    expectCall('/students/42/entries', 'POST', entry)
   })
 
   it('Klassen und Health', async () => {
@@ -93,6 +90,8 @@ describe('API-Contract (Pfade, Methoden, Auth-Header)', () => {
     expectCall('/lessons', 'POST', lesson)
     await updateLesson(7, lesson)
     expectCall('/lessons/7', 'PUT', lesson)
+    await deleteLesson(7)
+    expectCall('/lessons/7', 'DELETE')
     await setAttendance(7, { studentId: 8, status: 'krank' })
     expectCall('/lessons/7/attendance', 'PUT', { studentId: 8, status: 'krank' })
   })

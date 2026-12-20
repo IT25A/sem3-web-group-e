@@ -11,8 +11,6 @@ const props = defineProps({
   entries: { type: Array, required: true },
   /** Klassen für das Terminformular. */
   classes: { type: Array, default: () => [] },
-  /** Nur Lehrkräfte dürfen Termine anlegen und löschen. */
-  canEdit: { type: Boolean, default: false },
   /** Optional vorausgewählte Klassen-ID (z. B. aus dem Klassenfilter). */
   preferredClassId: { type: [String, Number], default: '' },
   /** Gibt an, ob gerade ein Termin gespeichert wird. */
@@ -134,7 +132,7 @@ function timeLabel(entry) {
           <p class="detail-note">{{ entry.title }}</p>
           <p v-if="entry.note" class="detail-note muted">{{ entry.note }}</p>
           <button
-            v-if="canEdit && entry.appointmentId"
+            v-if="entry.appointmentId"
             type="button"
             class="btn btn-sm btn-danger"
             data-test="delete-entry"
@@ -146,7 +144,7 @@ function timeLabel(entry) {
       </ul>
     </div>
 
-    <form v-if="canEdit" class="calendar-form" novalidate @submit.prevent="onSubmit">
+    <form class="calendar-form" novalidate @submit.prevent="onSubmit">
       <h3>Neuer Termin</h3>
       <p v-if="validationError || submitError" class="alert alert-error" role="alert">
         {{ validationError || submitError }}

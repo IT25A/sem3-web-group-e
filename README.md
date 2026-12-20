@@ -5,7 +5,7 @@
 Kombinierte Laborarbeit für die Modulteile **Webprogrammierung** (Single Page Application) und **API-Entwicklung** (HTTP Web-API) in einem Mono-Repository.
 
 ## Kurzbeschreibung
-SchulKompass ist ein webbasiertes Klassenbuch mit Schülerverwaltung für die Sekundarstufe I (Klassen 7 bis 10). Es ersetzt verstreute Excel-Listen durch einen zentralen, durchsuchbaren Datenbestand: Schüler und Klassen verwalten, Unterrichtsstunden samt Anwesenheit im Klassenbuch führen sowie Fehltage, Elternsprechtage und Klassentermine in einem Kalender einsehen. Zielgruppe sind Lehrkräfte, Sekretariate und Schüler weiterführender Schulen. Die Vue-3-Single-Page-Application kommuniziert ausschließlich über die eigene REST-API (Express + SQLite) mit dem Backend; Authentifizierung, Pagination und Filterung liegen serverseitig. Lokale Notizen und die Theme-Einstellung bleiben im Browser (`localStorage`).
+SchulKompass ist ein webbasiertes Klassenbuch mit Schülerverwaltung für die Sekundarstufe I (Klassen 7 bis 10). Es ersetzt verstreute Excel-Listen durch einen zentralen, durchsuchbaren Datenbestand: Schüler und Klassen verwalten, Unterrichtsstunden samt Anwesenheit im Klassenbuch führen sowie Fehltage, Elternsprechtage und Klassentermine in einem Kalender einsehen. Zielgruppe sind Lehrkräfte weiterführender Schulen; nur Lehrkräfte können sich registrieren und anmelden. Die Vue-3-Single-Page-Application kommuniziert ausschließlich über die eigene REST-API (Express + SQLite) mit dem Backend; Authentifizierung, Pagination und Filterung liegen serverseitig. Lokale Notizen und die Theme-Einstellung bleiben im Browser (`localStorage`).
 
 ## Repository-Struktur
 - `frontend/` – Single-Page-Application (**Vue 3**, Vue Router, Vite)
@@ -19,10 +19,10 @@ SchulKompass ist ein webbasiertes Klassenbuch mit Schülerverwaltung für die Se
 - `Dockerfile`, `app.it25a.yml`, `.github/workflows/deploy.yml` – Deployment auf der IT25A-Plattform
 
 ## Funktionsumfang
-- **Startseite = Kalender:** Fehltage aus dem Klassenbuch, Elternsprechtage und Klassentermine in einer Monatsansicht (Kennzahlen-Pills als Schnellfilter, Filter nach Typ/Klasse/Schüler, Tastaturnavigation, Tagesliste). Lehrkräfte legen Termine an (mit Schüler = Elternsprechtag, ohne = Klassentermin) und löschen sie. **Schüler sehen nur ihre eigenen Fehltage und Elternsprechtage sowie die Klassentermine ihrer Klasse.**
-- **Schüler:** anlegen, anzeigen, bearbeiten, löschen und Einträge (Fehlzeit, Note, Bemerkung) erfassen; Liste mit Pagination und 3 kombinierbaren Filtern.
-- **Klassen & Klassenbuch:** Klassen anlegen, Schüler hinzufügen; pro Klasse und Tag Unterrichtsstunden (Fach, Thema, Hausaufgabe) erfassen/bearbeiten und die Anwesenheit pro Stunde erfassen (nur Lehrkräfte).
-- **Auth & lokale Daten:** Registrierung, Login, geschützte Routen, lokale Notizen-CRUD und Dark-/Light-Mode im `localStorage`.
+- **Startseite = Kalender:** Fehltage aus dem Klassenbuch, Elternsprechtage und Klassentermine in einer Monatsansicht (Kennzahlen-Pills als Schnellfilter, Filter nach Typ/Klasse/Schüler, Tastaturnavigation, Tagesliste). Lehrkräfte legen Termine an (mit Schüler = Elternsprechtag, ohne = Klassentermin) und löschen sie.
+- **Schüler:** anlegen, anzeigen, bearbeiten und löschen; Liste mit Pagination und 3 kombinierbaren Filtern; die Detailseite zeigt die Fehltage aus dem Klassenbuch.
+- **Klassen & Klassenbuch:** Klassen anlegen, Schüler hinzufügen; pro Klasse und Tag Unterrichtsstunden (Fach, Thema, Hausaufgabe) erfassen/bearbeiten/löschen und die Anwesenheit pro Stunde erfassen.
+- **Auth & lokale Daten:** Registrierung und Login für Lehrkräfte; Klassen, Schüler, Klassenbuch und Kalender sind nur nach der Anmeldung nutzbar (Backend antwortet sonst mit `401`, ein abgelaufenes Token führt zurück zum Login). Lokale Notizen-CRUD und Dark-/Light-Mode im `localStorage`.
 - **Design & Barrierefreiheit:** responsives Designsystem, Skip-Link, sichtbarer Fokus, ARIA-Attribute, `prefers-reduced-motion`.
 - **13 Unterseiten + 404-Fallback** (siehe [`requirements-matrix.md`](./docs/requirements-matrix.md)).
 
@@ -36,9 +36,9 @@ npm run dev           # Backend (Port 3000) und Frontend (http://localhost:5173)
 ```
 Einzeln: `npm run dev:backend` und `npm run dev:frontend`. Vite leitet `/api` an das Backend weiter, weitere Konfiguration ist nicht nötig. Strg+C beendet beide Prozesse.
 
-Beim ersten Start legt das Backend `data/schulkompass.db` an und füllt sie mit Demo-Daten (Klassen 7a–10c, 19 Schüler, Einträge, Stunden, Termine). Zurücksetzen: Datei löschen und neu starten. Umgebungsvariablen: `PORT` (3000), `DB_FILE` (Datenbankpfad), `STATIC_DIR` (gebautes Frontend mit ausliefern, nur im Docker-Image).
+Beim ersten Start legt das Backend `data/schulkompass.db` an und füllt sie mit Demo-Daten (Klassen 7a–10c, 19 Schüler, Stunden mit Anwesenheit, Termine, 1 Demo-Lehrkraft). Zurücksetzen: Datei löschen und neu starten (nach dem Zurücksetzen oder bei einer älteren Datenbankdatei einmal `data/` löschen und neu anmelden). Umgebungsvariablen: `PORT` (3000), `DB_FILE` (Datenbankpfad), `STATIC_DIR` (gebautes Frontend mit ausliefern, nur im Docker-Image).
 
-**Demo-Konten:** `lehrer@schule.de` / `schulkompass123` (Lehrer), `sekretariat@schule.de` / `schulkompass321` (Sekretariat), `schueler@schule.de` / `schulkompass` (Schüler Hans Meyer, 10a).
+**Demo-Konto:** `lehrer@schule.de` / `schulkompass123`. Weitere Lehrkräfte lassen sich über die Registrierung anlegen.
 
 **Typische Startfehler:**
 - *„Found another Vite dev process for this project“* → es läuft schon ein Vite-Server; alten Terminal beenden oder `lsof -ti :5173` und den Prozess mit `kill <PID>` stoppen.
@@ -50,7 +50,7 @@ npm test                          # Backend- und Frontend-Tests (mit Coverage)
 cd backend && npm run typecheck   # TypeScript-Prüfung
 cd frontend && npm run lint:check && npm run format:check
 ```
-Backend: 12 API-Tests (`node:test`, In-Memory-SQLite, ca. 97 % Line-Coverage). Frontend: 78 Tests in 19 Dateien (Vitest, Vue Test Utils, ca. 96 % Line-Coverage). Ziel der Aufgabenstellung: ≥ 30 %.
+Backend: 12 API-Tests (`node:test`, In-Memory-SQLite, ca. 99 % Line-Coverage). Frontend: 77 Tests in 19 Dateien (Vitest, Vue Test Utils, ca. 96 % Line-Coverage). Ziel der Aufgabenstellung: ≥ 30 %.
 
 ## Deployment (Docker, IT25A-Plattform)
 Ein Container liefert auf Port 3000 die REST-API (`/api`) und das gebaute Frontend (SPA-Fallback); die SQLite-Datei liegt im Volume `/data`.

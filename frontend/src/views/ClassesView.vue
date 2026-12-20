@@ -4,7 +4,6 @@ import { addClassStudent, createClass, listClasses, listClassStudents } from '..
 import { formatApiError } from '../api/client'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
 import StatusBadge from '../components/StatusBadge.vue'
-import { canManageSchool } from '../stores/auth'
 import { showToast } from '../stores/toast'
 import { formatDateDe, getLocalTodayIso, isValidEmail } from '../utils/format'
 
@@ -161,7 +160,7 @@ onMounted(loadClasses)
           </li>
         </ul>
 
-        <form v-if="canManageSchool" class="inline-form" novalidate @submit.prevent="onCreateClass">
+        <form class="inline-form" novalidate @submit.prevent="onCreateClass">
           <div class="field">
             <label for="class-name">Neue Klasse</label>
             <input
@@ -220,7 +219,6 @@ onMounted(loadClasses)
           </div>
 
           <form
-            v-if="canManageSchool"
             class="student-form"
             novalidate
             aria-labelledby="add-student-heading"

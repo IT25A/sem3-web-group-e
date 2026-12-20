@@ -29,8 +29,8 @@ onMounted(checkApi)
       <h2>Über SchulKompass</h2>
       <p>
         SchulKompass ist eine Single-Page-Application zur Verwaltung von Schülern der Sekundarstufe
-        I (Klassen 7 bis 10) und Schüler-Einträgen (Fehlzeiten, Noten, Bemerkungen). Sie entstand im
-        Rahmen des Moduls Webprogrammierung (WiSe 2026).
+        I (Klassen 7 bis 10) und Klassenbuch-Einträgen mit Anwesenheit. Sie entstand im Rahmen des
+        Moduls Webprogrammierung (WiSe 2026).
       </p>
     </section>
 
@@ -38,13 +38,13 @@ onMounted(checkApi)
       <h2>Funktionen &amp; Architektur</h2>
       <ul class="feature-list">
         <li>Schülerliste mit Suche, 3 kombinierbaren Filtern und serverseitiger Pagination</li>
-        <li>Vollständiges Schüler-CRUD inkl. Schüler-Einträgen (Fehlzeit, Note, Bemerkung)</li>
+        <li>Vollständiges Schüler-CRUD; die Detailseite zeigt die Fehltage aus dem Klassenbuch</li>
         <li>Lokale Lehrer-Notizen (CRUD) und Theme-Persistenz im <code>localStorage</code></li>
         <li>Registrierung, Login, geschützte Routen und responsives Dark-/Light-Design</li>
         <li>
           Klassen, Klassenbuch mit Anwesenheit pro Stunde und ein Kalender für Fehltage und Termine
         </li>
-        <li>Elternsprechtage und Klassentermine; Schüler sehen nur ihre eigenen Einträge</li>
+        <li>Elternsprechtage und Klassentermine anlegen und löschen</li>
       </ul>
     </section>
 

@@ -17,7 +17,7 @@
 - **Variablen & Funktionen:** `camelCase` (`getUserById`, `submitItemForm`)
 - **Klassen, Typen, Komponenten:** `PascalCase` (`ItemCard`, `AuthController`)
 - **Konstanten / Env-Keys:** `UPPER_SNAKE_CASE` (`API_BASE_URL`, `DEFAULT_PAGE_SIZE`)
-- **API-Routen:** Plural, kleingeschrieben, `kebab-case` (z. B. `/api/students`, `/api/students/:id/entries`)
+- **API-Routen:** Plural, kleingeschrieben, `kebab-case` (z. B. `/api/students`, `/api/lessons/:id/attendance`)
 - **Branches & Commits:** `feat/<thema>`, `fix/<thema>` · Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`)
 
 ---

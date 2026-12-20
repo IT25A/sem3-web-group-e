@@ -2,7 +2,7 @@ import { computed, reactive } from 'vue'
 
 const STORAGE_KEY = 'schulkompass.auth'
 
-/** @typedef {{name: string, email: string, subject: string, role: string}} AuthUser */
+/** @typedef {{name: string, email: string, subject: string}} AuthUser */
 
 /**
  * Lädt eine gespeicherte Session sicher aus dem LocalStorage.
@@ -33,26 +33,6 @@ export const authState = reactive(loadInitialState())
  * @type {import('vue').ComputedRef<boolean>}
  */
 export const isAuthenticated = computed(() => Boolean(authState.token))
-
-/**
- * Rolle des angemeldeten Benutzers (`Lehrer`, `Sekretariat`, `Schueler`) oder `null`.
- * @type {import('vue').ComputedRef<string | null>}
- */
-export const userRole = computed(() => authState.user?.role ?? null)
-
-/**
- * `true` für Lehrkräfte: dürfen Klassenbuch, Anwesenheit und Termine bearbeiten.
- * @type {import('vue').ComputedRef<boolean>}
- */
-export const isTeacher = computed(() => userRole.value === 'Lehrer')
-
-/**
- * `true` für Lehrkräfte und Sekretariat: dürfen Klassen und Schüler pflegen.
- * @type {import('vue').ComputedRef<boolean>}
- */
-export const canManageSchool = computed(
-  () => userRole.value === 'Lehrer' || userRole.value === 'Sekretariat',
-)
 
 /**
  * Speichert eine gültige Benutzersitzung im State und im LocalStorage.

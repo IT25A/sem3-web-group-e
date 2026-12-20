@@ -2,11 +2,16 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { listClasses } from '../api/classes'
 import { formatApiError } from '../api/client'
-import { createLesson, getLesson, listLessons, setAttendance, updateLesson } from '../api/lessons'
+import {
+  createLesson,
+  deleteLesson,
+  getLesson,
+  listLessons,
+  setAttendance,
+  updateLesson,
+} from '../api/lessons'
 import { STUDENT_STATUSES } from '../api/students'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
-import StatusBadge from '../components/StatusBadge.vue'
-import { isTeacher } from '../stores/auth'
 import { showToast } from '../stores/toast'
 import { formatDateDe, getLocalTodayIso } from '../utils/format'
 
@@ -16,6 +21,7 @@ const lessons = ref([])
 const loading = ref(false)
 const error = ref('')
 
+/** Leeres Eingabeformular für einen Klassenbuch-Eintrag (Datum = heute, 1. Stunde). */
 const emptyForm = () => ({
   subject: '',
   date: getLocalTodayIso(),
@@ -123,6 +129,23 @@ async function onSubmit() {
     formError.value = formatApiError(err, 'Eintrag konnte nicht gespeichert werden.')
   } finally {
     saving.value = false
+  }
+}
+
+/**
+ * Löscht einen Klassenbuch-Eintrag nach Rückfrage (DELETE /lessons/:id) und lädt die Liste neu.
+ * @param {import('../api/lessons').Lesson} lesson Stunde aus der Liste
+ */
+async function onDelete(lesson) {
+  if (!confirm(`Eintrag „${lesson.subject}: ${lesson.topic}“ wirklich löschen?`)) return
+  try {
+    await deleteLesson(lesson.id)
+    if (openLesson.value?.id === lesson.id) openLesson.value = null
+    if (editingId.value === lesson.id) resetForm()
+    showToast('Eintrag wurde gelöscht.')
+    await loadLessons()
+  } catch (err) {
+    showToast(formatApiError(err, 'Eintrag konnte nicht gelöscht werden.'), 'error')
   }
 }
 
@@ -266,11 +289,17 @@ onMounted(async () => {
                 >
                   Anwesenheit
                 </button>
-                <template v-if="isTeacher">
-                  <button type="button" class="btn btn-sm" @click="startEdit(lesson)">
-                    Bearbeiten
-                  </button>
-                </template>
+                <button type="button" class="btn btn-sm" @click="startEdit(lesson)">
+                  Bearbeiten
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-danger"
+                  data-test="lesson-delete"
+                  @click="onDelete(lesson)"
+                >
+                  Löschen
+                </button>
               </td>
             </tr>
           </tbody>
@@ -299,8 +328,8 @@ onMounted(async () => {
             <tr>
               <th scope="col">Schüler</th>
               <th scope="col">Status</th>
-              <th v-if="isTeacher" scope="col">Notiz</th>
-              <th v-if="isTeacher" scope="col"><span class="sr-only">Speichern</span></th>
+              <th scope="col">Notiz</th>
+              <th scope="col"><span class="sr-only">Speichern</span></th>
             </tr>
           </thead>
           <tbody>
@@ -310,39 +339,31 @@ onMounted(async () => {
               data-test="attendance-row"
             >
               <td>{{ row.studentName }}</td>
-              <template v-if="isTeacher">
-                <td>
-                  <label class="sr-only" :for="`att-status-${row.studentId}`">
-                    Status von {{ row.studentName }}
-                  </label>
-                  <select :id="`att-status-${row.studentId}`" v-model="row.status">
-                    <option :value="null" disabled>nicht erfasst</option>
-                    <option v-for="st in STUDENT_STATUSES" :key="st" :value="st">{{ st }}</option>
-                  </select>
-                </td>
-                <td>
-                  <label class="sr-only" :for="`att-note-${row.studentId}`">
-                    Notiz zu {{ row.studentName }}
-                  </label>
-                  <input :id="`att-note-${row.studentId}`" v-model="row.note" type="text" />
-                </td>
-                <td>
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-primary"
-                    :disabled="savingStudentId === row.studentId"
-                    @click="saveAttendance(row)"
-                  >
-                    Speichern
-                  </button>
-                </td>
-              </template>
-              <template v-else>
-                <td>
-                  <StatusBadge v-if="row.status" :status="row.status" />
-                  <span v-else>nicht erfasst</span>
-                </td>
-              </template>
+              <td>
+                <label class="sr-only" :for="`att-status-${row.studentId}`">
+                  Status von {{ row.studentName }}
+                </label>
+                <select :id="`att-status-${row.studentId}`" v-model="row.status">
+                  <option :value="null" disabled>nicht erfasst</option>
+                  <option v-for="st in STUDENT_STATUSES" :key="st" :value="st">{{ st }}</option>
+                </select>
+              </td>
+              <td>
+                <label class="sr-only" :for="`att-note-${row.studentId}`">
+                  Notiz zu {{ row.studentName }}
+                </label>
+                <input :id="`att-note-${row.studentId}`" v-model="row.note" type="text" />
+              </td>
+              <td>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-primary"
+                  :disabled="savingStudentId === row.studentId"
+                  @click="saveAttendance(row)"
+                >
+                  Speichern
+                </button>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -350,7 +371,6 @@ onMounted(async () => {
     </section>
 
     <form
-      v-if="isTeacher"
       id="lesson-form"
       class="card lesson-form"
       novalidate

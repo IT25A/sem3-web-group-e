@@ -1,7 +1,7 @@
 import { authedRequest, queryString } from './client'
 
 /**
- * Schüler-API: `GET/POST /students`, `GET/PUT/DELETE /students/:id`, `POST /students/:id/entries`.
+ * Schüler-API: `GET/POST /students`, `GET/PUT/DELETE /students/:id`.
  */
 
 /**
@@ -30,14 +30,7 @@ export const STUDENT_CLASSES = [
  */
 export const STUDENT_STATUSES = ['anwesend', 'krank', 'entschuldigt', 'unentschuldigt']
 
-/**
- * Mögliche Typen für Schüler-Einträge.
- * @type {readonly string[]}
- */
-export const ENTRY_TYPES = ['Fehlzeit', 'Note', 'Bemerkung']
-
 /** @typedef {{id: number, name: string, class: string, birthdate: string, email: string, status: string}} Student */
-/** @typedef {{id: number, type: string, date: string, note: string}} StudentEntry */
 
 /**
  * Schülerliste mit Pagination und Filtern (GET /students).
@@ -51,9 +44,9 @@ export function listStudents({ page = 1, limit = 10, name, ...filter } = {}) {
 }
 
 /**
- * Einzelnen Schüler inkl. Einträgen und Fehltagen laden (GET /students/:id).
+ * Einzelnen Schüler inkl. Fehltagen aus dem Klassenbuch laden (GET /students/:id).
  * @param {number | string} id Schüler-ID
- * @returns {Promise<Student & {entries: StudentEntry[], absences?: object[]}>}
+ * @returns {Promise<Student & {absences: object[]}>}
  * @throws {ApiError} 404, wenn der Schüler nicht existiert
  */
 export function getStudent(id) {
@@ -89,18 +82,4 @@ export function updateStudent(id, data) {
  */
 export function deleteStudent(id) {
   return authedRequest(`/students/${encodeURIComponent(String(id))}`, { method: 'DELETE' })
-}
-
-/**
- * Schüler-Eintrag anlegen (POST /students/:id/entries).
- * @param {number | string} studentId Schüler-ID
- * @param {Omit<StudentEntry, 'id'>} data Eintragsdaten
- * @returns {Promise<StudentEntry>}
- * @throws {ApiError} 404, wenn der Schüler nicht existiert, oder Auth-/Validierungsfehler
- */
-export function addStudentEntry(studentId, data) {
-  return authedRequest(`/students/${encodeURIComponent(String(studentId))}/entries`, {
-    method: 'POST',
-    body: data,
-  })
 }

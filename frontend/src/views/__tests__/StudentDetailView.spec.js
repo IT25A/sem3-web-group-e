@@ -47,59 +47,12 @@ describe('StudentDetailView', () => {
     expect(plain.find('[data-test="absence-row"]').exists()).toBe(false)
   })
 
-  it('lädt und zeigt Stammdaten im deutschen Datumsformat sowie vorhandene Einträge', async () => {
+  it('lädt und zeigt Stammdaten im deutschen Datumsformat', async () => {
     const { wrapper } = await mountAt('/students/1')
     expect(wrapper.find('h1').text()).toBe('Lukas Bergmann')
     expect(wrapper.text()).toContain('7c')
     expect(wrapper.text()).toContain('12.03.2013')
     expect(wrapper.text()).toContain('lukas.bergmann@schule.de')
-    expect(wrapper.text()).toContain('Referat sehr gut gehalten')
-  })
-
-  it('legt einen neuen Schüler-Eintrag an und zeigt ihn an', async () => {
-    const spy = vi.spyOn(studentsApi, 'addStudentEntry').mockResolvedValue({
-      id: 99,
-      type: 'Note',
-      date: '2026-12-15',
-      note: 'Mündlich 1',
-    })
-    const { wrapper } = await mountAt('/students/1')
-
-    await wrapper.find('#entry-type').setValue('Note')
-    await wrapper.find('#entry-date').setValue('2026-12-15')
-    await wrapper.find('#entry-note').setValue('Mündlich 1')
-    await wrapper.find('.entry-form').trigger('submit')
-    await flushPromises()
-
-    expect(spy).toHaveBeenCalledWith(1, {
-      type: 'Note',
-      date: '2026-12-15',
-      note: 'Mündlich 1',
-    })
-    expect(wrapper.text()).toContain('Mündlich 1')
-    expect(wrapper.find('#entry-note').element.value).toBe('')
-  })
-
-  it('validiert Datum und Eintragstext und behandelt Speicherfehler', async () => {
-    const spy = vi.spyOn(studentsApi, 'addStudentEntry').mockRejectedValueOnce(new Error('Fail'))
-    const { wrapper } = await mountAt('/students/1')
-
-    await wrapper.find('#entry-date').setValue('')
-    await wrapper.find('.entry-form').trigger('submit')
-    await flushPromises()
-    expect(wrapper.text()).toContain('Bitte ein Datum angeben.')
-
-    await wrapper.find('#entry-date').setValue('2026-12-15')
-    await wrapper.find('#entry-note').setValue('A')
-    await wrapper.find('.entry-form').trigger('submit')
-    await flushPromises()
-    expect(spy).not.toHaveBeenCalled()
-    expect(wrapper.text()).toContain('Eintragstext muss mindestens 2 Zeichen lang sein.')
-
-    await wrapper.find('#entry-note').setValue('Gültiger Eintrag')
-    await wrapper.find('.entry-form').trigger('submit')
-    await flushPromises()
-    expect(wrapper.text()).toContain('Fail')
   })
 
   it('löscht Schüler nach Bestätigung und zeigt Fehler bei Löschfehler', async () => {
@@ -120,14 +73,11 @@ describe('StudentDetailView', () => {
     expect(router.currentRoute.value.path).toBe('/students')
   })
 
-  it('zeigt Fehlerzustand bei unbekannter Schüler-ID und setzt Formular bei ID-Wechsel zurück', async () => {
+  it('lädt bei ID-Wechsel neu und zeigt einen Fehler bei unbekannter Schüler-ID', async () => {
     const { wrapper, router } = await mountAt('/students/1')
-    await wrapper.find('#entry-note').setValue('Nicht abgesendet')
-
     await router.push('/students/2')
     await flushPromises()
     expect(wrapper.find('h1').text()).toBe('Emilia Richter')
-    expect(wrapper.find('#entry-note').element.value).toBe('')
 
     await router.push('/students/9999')
     await flushPromises()

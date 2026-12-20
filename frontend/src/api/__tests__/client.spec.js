@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { request, ApiError, formatApiError } from '../client'
+import { request, authedRequest, ApiError, formatApiError } from '../client'
+import router from '../../router'
+import { authState, setSession } from '../../stores/auth'
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -54,6 +56,25 @@ describe('request', () => {
     )
     await expect(request('/x')).rejects.toMatchObject({ status: 404, message: 'Schüler fehlt' })
     await expect(request('/x')).rejects.toBeInstanceOf(ApiError)
+  })
+})
+
+describe('authedRequest', () => {
+  it('beendet bei 401 die Session und leitet zum Login um', async () => {
+    setSession({ token: 'alt', user: { name: 'Max' } })
+    await router.push('/about')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        json: async () => ({ error: { message: 'Nicht angemeldet.' } }),
+      }),
+    )
+    await expect(authedRequest('/students')).rejects.toMatchObject({ status: 401 })
+    expect(authState.token).toBeNull()
+    expect(router.currentRoute.value.name).toBe('login')
+    expect(router.currentRoute.value.query.redirect).toBe('/about')
   })
 })
 

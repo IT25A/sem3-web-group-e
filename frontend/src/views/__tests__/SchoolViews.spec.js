@@ -3,12 +3,13 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { addClassStudent, createClass, listClasses, listClassStudents } from '../../api/classes'
 import {
   createLesson,
+  deleteLesson,
   getLesson,
   listLessons,
   setAttendance,
   updateLesson,
 } from '../../api/lessons'
-import { clearSession, setSession } from '../../stores/auth'
+import { clearSession } from '../../stores/auth'
 import { toasts } from '../../stores/toast'
 
 vi.mock('../../api/classes')
@@ -19,8 +20,6 @@ const { default: ClassbookView } = await import('../ClassbookView.vue')
 
 const RouterLink = { props: ['to'], template: '<a :href="to"><slot /></a>' }
 const mountView = (view) => mount(view, { global: { stubs: { RouterLink } } })
-const login = (role) =>
-  setSession({ user: { name: 'Test', email: 't@schule.de', subject: '', role }, token: 't' })
 
 const classes = [
   { id: 10, name: '10a', studentCount: 2 },
@@ -53,7 +52,7 @@ describe('ClassesView', () => {
     const wrapper = mountView(ClassesView)
     await flushPromises()
     expect(wrapper.findAll('[data-test="class-btn"]')).toHaveLength(2)
-    expect(wrapper.find('#class-name').exists()).toBe(false)
+    expect(wrapper.find('#class-name').exists()).toBe(true)
 
     await wrapper.findAll('[data-test="class-btn"]')[0].trigger('click')
     await flushPromises()
@@ -62,7 +61,6 @@ describe('ClassesView', () => {
   })
 
   it('legt Klassen und Schüler an und zeigt Fehler', async () => {
-    login('Lehrer')
     vi.mocked(createClass).mockResolvedValue({ id: 11, name: '8d', studentCount: 0 })
     vi.mocked(listClasses).mockResolvedValue([...classes, { id: 11, name: '8d', studentCount: 0 }])
     vi.mocked(addClassStudent).mockResolvedValue({ name: 'Neu Hinzu' })
@@ -130,7 +128,7 @@ describe('ClassbookView', () => {
     await flushPromises()
     expect(listLessons).toHaveBeenLastCalledWith({ classId: 10, date: '' })
     expect(wrapper.findAll('[data-test="lesson-row"]')).toHaveLength(1)
-    expect(wrapper.find('#lesson-form').exists()).toBe(false)
+    expect(wrapper.find('#lesson-form').exists()).toBe(true)
 
     vi.mocked(listLessons).mockResolvedValue([])
     await wrapper.get('#cb-date').setValue('2020-01-01')
@@ -138,19 +136,7 @@ describe('ClassbookView', () => {
     expect(wrapper.get('[data-test="no-lessons"]').text()).toContain('01.01.2020')
   })
 
-  it('zeigt Schülern die Anwesenheit schreibgeschützt', async () => {
-    login('Schueler')
-    const wrapper = mountView(ClassbookView)
-    await flushPromises()
-    await wrapper.get('[data-test="attendance-btn"]').trigger('click')
-    await flushPromises()
-    expect(wrapper.findAll('[data-test="attendance-row"]')).toHaveLength(2)
-    expect(wrapper.find('select[id^="att-status"]').exists()).toBe(false)
-    expect(wrapper.text()).toContain('nicht erfasst')
-  })
-
   it('erfasst Anwesenheit als Lehrkraft', async () => {
-    login('Lehrer')
     const wrapper = mountView(ClassbookView)
     await flushPromises()
     await wrapper.get('[data-test="attendance-btn"]').trigger('click')
@@ -171,7 +157,6 @@ describe('ClassbookView', () => {
   })
 
   it('erstellt und bearbeitet Einträge mit Validierung', async () => {
-    login('Lehrer')
     const wrapper = mountView(ClassbookView)
     await flushPromises()
 
@@ -207,5 +192,21 @@ describe('ClassbookView', () => {
       1,
       expect.objectContaining({ subject: 'Mathematik', topic: 'Linsen' }),
     )
+  })
+
+  it('löscht einen Eintrag nur nach Bestätigung', async () => {
+    const wrapper = mountView(ClassbookView)
+    await flushPromises()
+    const remove = () => wrapper.get('[data-test="lesson-delete"]').trigger('click')
+
+    vi.spyOn(window, 'confirm').mockReturnValueOnce(false)
+    await remove()
+    expect(deleteLesson).not.toHaveBeenCalled()
+
+    vi.mocked(deleteLesson).mockResolvedValue(null)
+    await remove()
+    await flushPromises()
+    expect(deleteLesson).toHaveBeenCalledWith(1)
+    expect(toasts.value.at(-1).message).toBe('Eintrag wurde gelöscht.')
   })
 })

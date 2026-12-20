@@ -1,4 +1,4 @@
-import { getToken } from '../stores/auth'
+import { clearSession, getToken } from '../stores/auth'
 
 // Standard: relativ, im Dev-Server leitet Vite /api an das Backend (Port 3000) weiter (siehe vite.config.js).
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '')
@@ -49,10 +49,25 @@ export async function request(path, { method = 'GET', body, token } = {}) {
  * @param {string} path Pfad relativ zur Base-URL
  * @param {{method?: string, body?: unknown}} [options]
  * @returns {Promise<any>} Geparstes JSON (oder null bei 204)
- * @throws {ApiError} Bei HTTP-Status >= 400
+ * @throws {ApiError} Bei HTTP-Status >= 400; bei 401 wird zusätzlich die Session beendet
  */
-export function authedRequest(path, options = {}) {
-  return request(path, { ...options, token: getToken() ?? undefined })
+export async function authedRequest(path, options = {}) {
+  try {
+    return await request(path, { ...options, token: getToken() ?? undefined })
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 401) await endSession()
+    throw err
+  }
+}
+
+/** Token abgelaufen oder ungültig (z. B. nach Server-Neustart): Session löschen und zum Login leiten. */
+async function endSession() {
+  clearSession()
+  // Dynamischer Import vermeidet eine zirkuläre Abhängigkeit (Router → Stores → Client).
+  const { default: router } = await import('../router')
+  const current = router.currentRoute.value
+  if (current.name !== 'login')
+    await router.push({ name: 'login', query: { redirect: current.fullPath } })
 }
 
 /**

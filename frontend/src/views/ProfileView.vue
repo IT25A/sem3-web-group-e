@@ -41,7 +41,7 @@ onMounted(() => {
         <div class="avatar" aria-hidden="true">{{ initials }}</div>
         <div>
           <h2>{{ authState.user.name }}</h2>
-          <span class="pill">{{ authState.user.role }}</span>
+          <span class="pill">Lehrkraft</span>
         </div>
       </div>
 
@@ -52,8 +52,6 @@ onMounted(() => {
         <dd>{{ authState.user.email }}</dd>
         <dt>Fach</dt>
         <dd>{{ authState.user.subject }}</dd>
-        <dt>Rolle</dt>
-        <dd>{{ authState.user.role }}</dd>
       </dl>
 
       <section class="theme-box" aria-labelledby="theme-heading">

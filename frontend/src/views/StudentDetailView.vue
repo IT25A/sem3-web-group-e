@@ -1,12 +1,12 @@
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { formatApiError } from '../api/client'
-import { addStudentEntry, deleteStudent, ENTRY_TYPES, getStudent } from '../api/students'
+import { deleteStudent, getStudent } from '../api/students'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { showToast } from '../stores/toast'
-import { formatDateDe, getInitials, getLocalTodayIso } from '../utils/format'
+import { formatDateDe, getInitials } from '../utils/format'
 
 const route = useRoute()
 const router = useRouter()
@@ -17,27 +17,16 @@ const deleting = ref(false)
 const error = ref('')
 const deleteError = ref('')
 
-const entryForm = reactive({
-  type: ENTRY_TYPES[0],
-  date: getLocalTodayIso(),
-  note: '',
-})
-const savingEntry = ref(false)
-const entryError = ref('')
-
 let requestSeq = 0
 
 const initials = computed(() => getInitials(student.value?.name, 'S'))
 
-/** Lädt den Schüler anhand der Route-ID inkl. Einträgen. */
+/** Lädt den Schüler anhand der Route-ID inkl. Fehltagen. */
 async function load() {
   const seq = ++requestSeq
   loading.value = true
   error.value = ''
   deleteError.value = ''
-  entryError.value = ''
-  entryForm.note = ''
-  entryForm.date = getLocalTodayIso()
   student.value = null
   try {
     const loaded = await getStudent(route.params.id)
@@ -69,36 +58,6 @@ async function onDelete() {
     deleteError.value = formatApiError(err, 'Schüler konnte nicht gelöscht werden.')
   } finally {
     deleting.value = false
-  }
-}
-
-/** Validiert und speichert einen neuen Schüler-Eintrag. */
-async function onAddEntry() {
-  entryError.value = ''
-  if (!entryForm.date) {
-    entryError.value = 'Bitte ein Datum angeben.'
-    return
-  }
-  if (entryForm.note.trim().length < 2) {
-    entryError.value = 'Eintragstext muss mindestens 2 Zeichen lang sein.'
-    return
-  }
-
-  savingEntry.value = true
-  try {
-    const created = await addStudentEntry(student.value.id, {
-      type: entryForm.type,
-      date: entryForm.date,
-      note: entryForm.note.trim(),
-    })
-    if (!student.value.entries) student.value.entries = []
-    student.value.entries.push(created)
-    entryForm.note = ''
-    showToast('Schüler-Eintrag gespeichert.')
-  } catch (err) {
-    entryError.value = formatApiError(err, 'Eintrag konnte nicht gespeichert werden.')
-  } finally {
-    savingEntry.value = false
   }
 }
 
@@ -194,49 +153,6 @@ onMounted(load)
           </table>
         </div>
       </section>
-
-      <section class="card entries">
-        <h2>Schüler-Einträge</h2>
-
-        <p v-if="!student.entries?.length" class="empty-state">Noch keine Einträge vorhanden.</p>
-        <TransitionGroup v-else name="list" tag="ul" class="entry-list">
-          <li v-for="entry in student.entries" :key="entry.id" class="entry-item">
-            <div class="entry-top">
-              <span class="pill">{{ entry.type }}</span>
-              <time :datetime="entry.date" class="entry-date">{{ formatDateDe(entry.date) }}</time>
-            </div>
-            <p>{{ entry.note }}</p>
-          </li>
-        </TransitionGroup>
-
-        <form class="entry-form" novalidate @submit.prevent="onAddEntry">
-          <h3>Neuer Eintrag</h3>
-          <p v-if="entryError" class="alert alert-error" role="alert">{{ entryError }}</p>
-
-          <div class="field">
-            <label for="entry-type">Typ *</label>
-            <select id="entry-type" v-model="entryForm.type">
-              <option v-for="t in ENTRY_TYPES" :key="t" :value="t">{{ t }}</option>
-            </select>
-          </div>
-
-          <div class="field">
-            <label for="entry-date">Datum *</label>
-            <input id="entry-date" v-model="entryForm.date" type="date" required />
-          </div>
-
-          <div class="field">
-            <label for="entry-note">Eintrag *</label>
-            <input id="entry-note" v-model="entryForm.note" type="text" minlength="2" required />
-          </div>
-
-          <div>
-            <button type="submit" class="btn btn-primary" :disabled="savingEntry">
-              Eintrag speichern
-            </button>
-          </div>
-        </form>
-      </section>
     </template>
   </main>
 </template>
@@ -283,42 +199,5 @@ onMounted(load)
   gap: 0.75rem;
   align-items: center;
   margin-top: 1rem;
-}
-
-.entry-list {
-  list-style: none;
-  padding: 0;
-  margin: 0.9rem 0 1.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-}
-
-.entry-item {
-  padding: 0.75rem 0.9rem;
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-}
-
-.entry-top {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin-bottom: 0.35rem;
-}
-
-.entry-date {
-  color: var(--color-text-muted);
-  font-size: 0.88rem;
-}
-
-.entry-form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.8rem;
-  max-width: 28rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--color-border);
 }
 </style>

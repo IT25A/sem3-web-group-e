@@ -4,7 +4,7 @@ import { request } from './client'
  * Auth-API: `POST /auth/login` und `POST /auth/register`. Antwort jeweils `{token, user}`.
  */
 
-/** @typedef {{token: string, user: {name: string, email: string, subject: string, role: string, class?: string}}} Session */
+/** @typedef {{token: string, user: {name: string, email: string, subject: string}}} Session */
 
 /**
  * Meldet einen Benutzer an (POST /auth/login).

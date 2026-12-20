@@ -3,7 +3,6 @@ import { fail, idParam, requireLogin, text } from '../util.ts'
 import type { Db } from '../util.ts'
 
 const STATUSES = ['anwesend', 'krank', 'entschuldigt', 'unentschuldigt']
-const ENTRY_TYPES = ['Fehlzeit', 'Note', 'Bemerkung']
 
 const SELECT = `SELECT s.id, s.name, c.name AS class, s.class_id AS classId, s.birthdate, s.email, s.status
                 FROM students s JOIN classes c ON c.id = s.class_id`
@@ -61,39 +60,42 @@ export function createStudent(db: Db, classId: number, body: Record<string, unkn
   return db.prepare(`${SELECT} WHERE s.id = ?`).get(lastInsertRowid)
 }
 
-/** Schüler-CRUD und Einträge (`/api/students`). Schreiben nur mit Login. */
+/** Schüler-CRUD (`/api/students`). Alle Endpoints verlangen eine angemeldete Lehrkraft (Bearer-Token). */
 export function studentsRouter(db: Db): Router {
   const router = Router()
-  const login = requireLogin(db)
+  router.use(requireLogin(db))
   const classIdOf = (name: unknown) =>
     (db.prepare('SELECT id FROM classes WHERE name = ?').get(text(name)) as { id: number } | undefined)?.id ??
     fail(400, `Klasse "${text(name)}" existiert nicht.`)
 
+  /** GET /api/students – Pagination (`page`, `limit`) und drei kombinierbare Filter (`name` als Teilstring, `class`, `status`). Antwort 200 `{items, page, limit, total, totalPages}`; 401 ohne Login. */
   router.get('/', (req, res) => {
     const q = req.query
     res.json(listStudents(db, { class: text(q.class), name: text(q.name), status: text(q.status) }, paging(q)))
   })
 
+  /** GET /api/students/:id – Schüler mit `absences` (Fehltage aus dem Klassenbuch). Antwort 200; 401 ohne Login, 404 bei unbekannter ID. */
   router.get('/:id', (req, res) => {
     const id = idParam(req.params.id)
     const student = db.prepare(`${SELECT} WHERE s.id = ?`).get(id)
     if (!student) fail(404, 'Schüler nicht gefunden.')
-    const entries = db.prepare('SELECT id, type, date, note FROM entries WHERE student_id = ? ORDER BY date, id').all(id)
     const absences = db
       .prepare(
         `SELECT l.date, l.period, l.subject, a.status, a.note FROM attendance a JOIN lessons l ON l.id = a.lesson_id
          WHERE a.student_id = ? AND a.status != 'anwesend' ORDER BY l.date DESC, l.period`,
       )
       .all(id)
-    res.json({ ...student, entries, absences })
+    res.json({ ...student, absences })
   })
 
-  router.post('/', login, (req, res) => {
+  /** POST /api/students – legt einen Schüler an (`name`, `class`, `birthdate`, `email?`, `status?`). Antwort 201; 400 bei ungültigen Daten oder unbekannter Klasse, 401 ohne Login. */
+  router.post('/', (req, res) => {
     const student = createStudent(db, classIdOf(req.body?.class), req.body) as { id: number }
     res.status(201).location(`/api/students/${student.id}`).json(student)
   })
 
-  router.put('/:id', login, (req, res) => {
+  /** PUT /api/students/:id – ändert alle Felder eines Schülers. Antwort 200; 400 bei ungültigen Daten, 401 ohne Login, 404 bei unbekannter ID. */
+  router.put('/:id', (req, res) => {
     const id = idParam(req.params.id)
     const s = studentBody(req.body)
     const classId = classIdOf(req.body?.class)
@@ -104,24 +106,14 @@ export function studentsRouter(db: Db): Router {
     res.json(db.prepare(`${SELECT} WHERE s.id = ?`).get(id))
   })
 
-  router.delete('/:id', login, (req, res) => {
+  /** DELETE /api/students/:id – löscht den Schüler samt Anwesenheit (CASCADE). Antwort 204; 401 ohne Login, 404 bei unbekannter ID. */
+  router.delete('/:id', (req, res) => {
     if (!db.prepare('DELETE FROM students WHERE id = ?').run(idParam(req.params.id)).changes) {
       fail(404, 'Schüler nicht gefunden.')
     }
     res.status(204).end()
   })
 
-  router.post('/:id/entries', login, (req, res) => {
-    const id = idParam(req.params.id)
-    if (!db.prepare('SELECT 1 FROM students WHERE id = ?').get(id)) fail(404, 'Schüler nicht gefunden.')
-    const entry = { type: text(req.body?.type), date: text(req.body?.date), note: text(req.body?.note) }
-    if (!ENTRY_TYPES.includes(entry.type)) fail(400, `Typ muss einer von ${ENTRY_TYPES.join(', ')} sein.`)
-    if (!entry.date || !entry.note) fail(400, 'Datum und Notiz sind erforderlich.')
-    const { lastInsertRowid } = db
-      .prepare('INSERT INTO entries (student_id, type, date, note) VALUES (?, ?, ?, ?)')
-      .run(id, entry.type, entry.date, entry.note)
-    res.status(201).json({ id: Number(lastInsertRowid), ...entry })
-  })
 
   return router
 }

@@ -19,20 +19,11 @@ const SCHEMA = `
     name          TEXT NOT NULL,
     email         TEXT NOT NULL UNIQUE COLLATE NOCASE,
     subject       TEXT NOT NULL DEFAULT '',
-    role          TEXT NOT NULL DEFAULT 'Lehrer',
-    student_id    INTEGER REFERENCES students(id) ON DELETE SET NULL,
     password_hash TEXT NOT NULL
   );
   CREATE TABLE IF NOT EXISTS sessions (
     token   TEXT PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE
-  );
-  CREATE TABLE IF NOT EXISTS entries (
-    id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    student_id INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
-    type       TEXT NOT NULL,
-    date       TEXT NOT NULL,
-    note       TEXT NOT NULL
   );
   CREATE TABLE IF NOT EXISTS lessons (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,

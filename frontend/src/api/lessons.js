@@ -42,6 +42,16 @@ export function updateLesson(id, data) {
 }
 
 /**
+ * Stunde samt Anwesenheit löschen (DELETE /lessons/:id).
+ * @param {number | string} id Stunden-ID
+ * @returns {Promise<null>}
+ * @throws {ApiError} 404, wenn die Stunde nicht existiert
+ */
+export function deleteLesson(id) {
+  return authedRequest(`/lessons/${id}`, { method: 'DELETE' })
+}
+
+/**
  * Anwesenheit eines Schülers in einer Stunde erfassen (PUT /lessons/:id/attendance).
  * @param {number | string} lessonId Stunden-ID
  * @param {{studentId: number, status: string, note?: string}} data
