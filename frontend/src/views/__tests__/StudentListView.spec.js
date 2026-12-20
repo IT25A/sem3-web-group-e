@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import StudentListView from '../StudentListView.vue'
+import * as classesApi from '../../api/classes'
 import * as studentsApi from '../../api/students'
 
 const RouterLinkStub = { template: '<a><slot /></a>' }
@@ -30,6 +31,11 @@ function fakeList({ page = 1, limit = 5, name = '', class: cls = '', status = ''
 let listSpy
 beforeEach(() => {
   listSpy = vi.spyOn(studentsApi, 'listStudents').mockImplementation(async (p) => fakeList(p))
+  vi.spyOn(classesApi, 'listClasses').mockResolvedValue([
+    { id: 1, name: '7c', studentCount: 2 },
+    { id: 2, name: '10a', studentCount: 2 },
+    { id: 3, name: '7d', studentCount: 0 },
+  ])
 })
 afterEach(() => vi.restoreAllMocks())
 
@@ -39,6 +45,8 @@ describe('StudentListView', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('Lukas Bergmann')
     expect(wrapper.text()).toContain('Seite 1 / 3')
+    const classOptions = wrapper.findAll('#filter-class option').map((o) => o.text())
+    expect(classOptions).toContain('7d')
   })
 
   it('filtert nach Name, Klasse und Status und setzt Filter zurück', async () => {

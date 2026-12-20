@@ -1,7 +1,8 @@
 import { Router } from 'express'
-import { fail, idParam, requireLogin, text } from '../util.ts'
+import { fail, idParam, isValidEmail, isValidIsoDate, requireLogin, text } from '../util.ts'
 import type { Db } from '../util.ts'
 
+/** Zulässige Anwesenheitswerte eines Schülers. */
 const STATUSES = ['anwesend', 'krank', 'entschuldigt', 'unentschuldigt']
 
 const SELECT = `SELECT s.id, s.name, c.name AS class, s.class_id AS classId, s.birthdate, s.email, s.status
@@ -27,7 +28,7 @@ export function listStudents(
     args.push(value)
   }
   if (filter.classId) add('s.class_id = ?', filter.classId)
-  if (filter.class) add('c.name = ?', filter.class)
+  if (filter.class) add('c.name = ?', filter.class.toLowerCase())
   if (filter.status) add('s.status = ?', filter.status)
   if (filter.name) add('instr(fold(s.name), ?) > 0', filter.name.toLowerCase())
   const clause = where.length ? ` WHERE ${where.join(' AND ')}` : ''
@@ -47,6 +48,12 @@ function studentBody(body: Record<string, unknown> | undefined) {
     status: text(body?.status) || 'anwesend',
   }
   if (!data.name || !data.birthdate) fail(400, 'Name und Geburtsdatum sind erforderlich.')
+  if (!isValidIsoDate(data.birthdate)) {
+    fail(400, 'Geburtsdatum muss ein gültiges Datum im Format YYYY-MM-DD sein.')
+  }
+  if (data.email && !isValidEmail(data.email)) {
+    fail(400, 'Bitte eine gültige E-Mail-Adresse angeben.')
+  }
   if (!STATUSES.includes(data.status)) fail(400, `Status muss einer von ${STATUSES.join(', ')} sein.`)
   return data
 }
@@ -64,9 +71,13 @@ export function createStudent(db: Db, classId: number, body: Record<string, unkn
 export function studentsRouter(db: Db): Router {
   const router = Router()
   router.use(requireLogin(db))
-  const classIdOf = (name: unknown) =>
-    (db.prepare('SELECT id FROM classes WHERE name = ?').get(text(name)) as { id: number } | undefined)?.id ??
-    fail(400, `Klasse "${text(name)}" existiert nicht.`)
+  const classIdOf = (name: unknown) => {
+    const raw = text(name)
+    return (
+      (db.prepare('SELECT id FROM classes WHERE name = ?').get(raw.toLowerCase()) as { id: number } | undefined)?.id ??
+      fail(400, `Klasse "${raw}" existiert nicht.`)
+    )
+  }
 
   /** GET /api/students – Pagination (`page`, `limit`) und drei kombinierbare Filter (`name` als Teilstring, `class`, `status`). Antwort 200 `{items, page, limit, total, totalPages}`; 401 ohne Login. */
   router.get('/', (req, res) => {
@@ -113,7 +124,6 @@ export function studentsRouter(db: Db): Router {
     }
     res.status(204).end()
   })
-
 
   return router
 }

@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { listClasses } from '../api/classes'
 import { formatApiError } from '../api/client'
 import { deleteStudent, listStudents, STUDENT_CLASSES, STUDENT_STATUSES } from '../api/students'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
@@ -10,6 +11,7 @@ const LIMIT = 5
 
 /** Filterwerte, die an GET /students gehen (3 Eigenschaften). */
 const filter = reactive({ name: '', class: '', status: '' })
+const availableClasses = ref([...STUDENT_CLASSES])
 const page = ref(1)
 const students = ref([])
 const total = ref(0)
@@ -83,10 +85,25 @@ async function remove(student) {
   }
 }
 
+/** Lädt die verfügbaren Klassennamen aus der API; bei Fehler bleibt die Standardliste aktiv. */
+async function loadClasses() {
+  try {
+    const list = await listClasses()
+    if (Array.isArray(list) && list.length) {
+      availableClasses.value = list.map((c) => c.name)
+    }
+  } catch {
+    // Fallback auf STUDENT_CLASSES
+  }
+}
+
 // Bei geänderten Filtern zurück auf Seite 1; bei Seitenwechsel neu laden.
 watch(filter, () => (page.value === 1 ? load() : (page.value = 1)))
 watch(page, load)
-onMounted(load)
+onMounted(() => {
+  loadClasses()
+  load()
+})
 </script>
 
 <template>
@@ -99,7 +116,7 @@ onMounted(load)
       <RouterLink to="/students/new" class="btn btn-primary">+ Schüler anlegen</RouterLink>
     </div>
 
-    <form class="filters card" @submit.prevent>
+    <form class="filters card" aria-label="Schüler filtern" @submit.prevent>
       <div class="filter-field">
         <label for="filter-name" class="sr-only">Name</label>
         <input id="filter-name" v-model="filter.name" placeholder="Name suchen" type="search" />
@@ -109,7 +126,7 @@ onMounted(load)
         <label for="filter-class" class="sr-only">Klasse</label>
         <select id="filter-class" v-model="filter.class">
           <option value="">Alle Klassen</option>
-          <option v-for="c in STUDENT_CLASSES" :key="c" :value="c">{{ c }}</option>
+          <option v-for="c in availableClasses" :key="c" :value="c">{{ c }}</option>
         </select>
       </div>
 

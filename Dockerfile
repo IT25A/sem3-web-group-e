@@ -10,7 +10,7 @@ COPY frontend ./
 ENV VITE_API_BASE_URL=/api
 RUN npm run build
 
-# 2) "api-deps": Laufzeit-Abhängigkeiten des Backends. better-sqlite3 bringt fertige Binaries für
+# 2) "api-deps": Laufzeit-Abhängigkeiten des Backends. better-sqlite3 bringt fertige Binaries für Linux/glibc mit.
 FROM node:26-slim AS api-deps
 WORKDIR /app/backend
 COPY backend/package.json backend/package-lock.json ./

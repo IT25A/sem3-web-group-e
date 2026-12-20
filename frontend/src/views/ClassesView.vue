@@ -25,7 +25,7 @@ const studentFormError = ref('')
 const addingStudent = ref(false)
 
 const selectedClass = computed(() => classes.value.find((c) => c.id === selectedId.value) ?? null)
-const today = getLocalTodayIso()
+const today = computed(() => getLocalTodayIso())
 
 let studentsSeq = 0
 
@@ -83,7 +83,7 @@ async function onCreateClass() {
   }
   creatingClass.value = true
   try {
-    const created = await createClass(newClassName.value)
+    const created = await createClass(newClassName.value.trim())
     showToast(`Klasse ${created.name} wurde angelegt.`)
     newClassName.value = ''
     await loadClasses()
@@ -102,6 +102,8 @@ async function onAddStudent() {
     studentFormError.value = 'Name muss mindestens 2 Zeichen lang sein.'
   } else if (!studentForm.birthdate) {
     studentFormError.value = 'Bitte ein Geburtsdatum angeben.'
+  } else if (studentForm.birthdate > getLocalTodayIso()) {
+    studentFormError.value = 'Geburtsdatum darf nicht in der Zukunft liegen.'
   } else if (studentForm.email.trim() && !isValidEmail(studentForm.email)) {
     studentFormError.value = 'Bitte eine gültige E-Mail-Adresse angeben.'
   }

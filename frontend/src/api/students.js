@@ -5,8 +5,8 @@ import { authedRequest, queryString } from './client'
  */
 
 /**
- * Klassen, die im Schülerformular und im Filter der Schülerliste angeboten werden.
- * Weitere Klassen lassen sich auf `/classes` anlegen und befüllen.
+ * Standard- bzw. Fallback-Klassen der Sekundarstufe I (7a–10c).
+ * Dynamisch angelegte Klassen werden in den Ansichten ergänzend über `GET /classes` geladen.
  * @type {readonly string[]}
  */
 export const STUDENT_CLASSES = [

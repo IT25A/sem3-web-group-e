@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { listClasses } from '../api/classes'
 import { formatApiError } from '../api/client'
 import {
   createStudent,
@@ -18,6 +19,12 @@ const router = useRouter()
 
 const isEdit = computed(() => Boolean(route.params.id))
 const today = computed(() => getLocalTodayIso())
+const availableClasses = ref([...STUDENT_CLASSES])
+const classOptions = computed(() =>
+  form.class && !availableClasses.value.includes(form.class)
+    ? [...availableClasses.value, form.class]
+    : availableClasses.value,
+)
 
 const form = reactive({
   name: '',
@@ -55,13 +62,25 @@ function validate() {
 /** Setzt alle Formularfelder und Fehlermeldungen zurück. */
 function resetForm() {
   form.name = ''
-  form.class = STUDENT_CLASSES[0]
+  form.class = availableClasses.value[0] ?? STUDENT_CLASSES[0]
   form.birthdate = ''
   form.email = ''
   form.status = STUDENT_STATUSES[0]
   loadFailed.value = false
   error.value = ''
   validationError.value = ''
+}
+
+/** Lädt die verfügbaren Klassennamen aus der API; bei Fehler bleibt die Standardliste aktiv. */
+async function loadClasses() {
+  try {
+    const list = await listClasses()
+    if (Array.isArray(list) && list.length) {
+      availableClasses.value = list.map((c) => c.name)
+    }
+  } catch {
+    // Fallback auf STUDENT_CLASSES
+  }
 }
 
 /** Lädt im Bearbeiten-Modus die vorhandenen Schülerdaten. */
@@ -124,7 +143,10 @@ async function onSubmit() {
 }
 
 watch(() => route.params.id, loadStudent)
-onMounted(loadStudent)
+onMounted(() => {
+  loadClasses()
+  loadStudent()
+})
 </script>
 
 <template>
@@ -159,7 +181,7 @@ onMounted(loadStudent)
         <div class="field">
           <label for="student-class">Klasse *</label>
           <select id="student-class" v-model="form.class" required>
-            <option v-for="c in STUDENT_CLASSES" :key="c" :value="c">{{ c }}</option>
+            <option v-for="c in classOptions" :key="c" :value="c">{{ c }}</option>
           </select>
         </div>
 

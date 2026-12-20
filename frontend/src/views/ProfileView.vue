@@ -51,7 +51,7 @@ onMounted(() => {
         <dt>E-Mail</dt>
         <dd>{{ authState.user.email }}</dd>
         <dt>Fach</dt>
-        <dd>{{ authState.user.subject }}</dd>
+        <dd>{{ authState.user.subject || '–' }}</dd>
       </dl>
 
       <section class="theme-box" aria-labelledby="theme-heading">

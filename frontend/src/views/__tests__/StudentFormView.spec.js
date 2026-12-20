@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import StudentFormView from '../StudentFormView.vue'
+import * as classesApi from '../../api/classes'
 import * as studentsApi from '../../api/students'
 import { mockGetStudent } from '../../test/fixtures'
 
@@ -23,6 +24,11 @@ async function mountAt(path) {
 
 beforeEach(() => {
   mockGetStudent()
+  vi.spyOn(classesApi, 'listClasses').mockResolvedValue([
+    { id: 1, name: '7c', studentCount: 2 },
+    { id: 2, name: '10a', studentCount: 2 },
+    { id: 3, name: '7d', studentCount: 0 },
+  ])
 })
 afterEach(() => vi.restoreAllMocks())
 
@@ -37,6 +43,8 @@ describe('StudentFormView', () => {
     expect(wrapper.find('#student-birthdate').exists()).toBe(true)
     expect(wrapper.find('#student-email').exists()).toBe(true)
     expect(wrapper.find('#student-status').exists()).toBe(true)
+    const classOptions = wrapper.findAll('#student-class option').map((o) => o.text())
+    expect(classOptions).toContain('7d')
 
     await wrapper.find('#student-name').setValue('Lisa Test')
     await wrapper.find('#student-class').setValue('10a')

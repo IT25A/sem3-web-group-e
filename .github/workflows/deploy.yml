@@ -13,10 +13,10 @@ concurrency:
 
 permissions:
   contents: read
-  packages: write       
-  id-token: write       
-  deployments: write    
+  packages: write
+  id-token: write
+  deployments: write
 jobs:
   deploy:
     uses: IT25A/deploy-workflows/.github/workflows/deploy.yml@v1
-    secrets: inherit   
+    secrets: inherit

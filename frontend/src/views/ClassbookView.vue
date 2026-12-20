@@ -40,6 +40,7 @@ const attendanceError = ref('')
 const savingStudentId = ref(null)
 
 let lessonsSeq = 0
+let attendanceSeq = 0
 
 const className = computed(
   () => classes.value.find((c) => c.id === Number(filter.classId))?.name ?? '',
@@ -118,6 +119,9 @@ async function onSubmit() {
   try {
     if (editingId.value) {
       await updateLesson(editingId.value, payload)
+      if (openLesson.value?.id === editingId.value) {
+        Object.assign(openLesson.value, payload)
+      }
       showToast('Eintrag wurde aktualisiert.')
     } else {
       await createLesson({ ...payload, classId: Number(filter.classId) })
@@ -140,7 +144,10 @@ async function onDelete(lesson) {
   if (!confirm(`Eintrag „${lesson.subject}: ${lesson.topic}“ wirklich löschen?`)) return
   try {
     await deleteLesson(lesson.id)
-    if (openLesson.value?.id === lesson.id) openLesson.value = null
+    if (openLesson.value?.id === lesson.id) {
+      attendanceSeq++
+      openLesson.value = null
+    }
     if (editingId.value === lesson.id) resetForm()
     showToast('Eintrag wurde gelöscht.')
     await loadLessons()
@@ -155,18 +162,23 @@ async function onDelete(lesson) {
  */
 async function toggleAttendance(lesson) {
   if (openLesson.value?.id === lesson.id) {
+    attendanceSeq++
     openLesson.value = null
     return
   }
+  const seq = ++attendanceSeq
   attendanceLoading.value = true
   attendanceError.value = ''
   openLesson.value = { ...lesson, attendance: [] }
   try {
-    openLesson.value = await getLesson(lesson.id)
+    const loaded = await getLesson(lesson.id)
+    if (seq === attendanceSeq) openLesson.value = loaded
   } catch (err) {
-    attendanceError.value = formatApiError(err, 'Anwesenheit konnte nicht geladen werden.')
+    if (seq === attendanceSeq) {
+      attendanceError.value = formatApiError(err, 'Anwesenheit konnte nicht geladen werden.')
+    }
   } finally {
-    attendanceLoading.value = false
+    if (seq === attendanceSeq) attendanceLoading.value = false
   }
 }
 
@@ -194,23 +206,37 @@ async function saveAttendance(row) {
   }
 }
 
-watch(
-  () => [filter.classId, filter.date],
-  () => {
-    openLesson.value = null
-    if (!editingId.value) resetForm()
-    loadLessons()
-  },
-)
-
-onMounted(async () => {
+/** Lädt die Klassenliste und wählt standardmäßig Klasse 10a oder die erste Klasse aus. */
+async function loadClasses() {
+  error.value = ''
   try {
     classes.value = await listClasses()
     filter.classId = classes.value.find((c) => c.name === '10a')?.id ?? classes.value[0]?.id ?? ''
   } catch (err) {
     error.value = formatApiError(err, 'Klassen konnten nicht geladen werden.')
   }
-})
+}
+
+/** Lädt bei fehlender Klassenauswahl die Klassen neu, sonst die Unterrichtsstunden. */
+async function reload() {
+  if (!filter.classId) {
+    await loadClasses()
+  } else {
+    await loadLessons()
+  }
+}
+
+watch(
+  () => [filter.classId, filter.date],
+  () => {
+    attendanceSeq++
+    openLesson.value = null
+    if (!editingId.value) resetForm()
+    loadLessons()
+  },
+)
+
+onMounted(loadClasses)
 </script>
 
 <template>
@@ -245,7 +271,7 @@ onMounted(async () => {
     <LoadingSpinner v-if="loading" label="Lade Klassenbuch …" />
     <div v-else-if="error" class="alert alert-error error-row" role="alert">
       <span>{{ error }}</span>
-      <button type="button" class="btn btn-sm" @click="loadLessons">Erneut laden</button>
+      <button type="button" class="btn btn-sm" @click="reload">Erneut laden</button>
     </div>
     <p v-else-if="!lessons.length" class="empty-state" data-test="no-lessons">
       Keine Einträge für Klasse {{ className

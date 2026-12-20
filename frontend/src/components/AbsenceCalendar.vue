@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { createAppointment, deleteAppointment, getCalendar } from '../api/calendar'
 import { listClasses, listClassStudents } from '../api/classes'
 import { formatApiError } from '../api/client'
+import { isAuthenticated } from '../stores/auth'
 import { showToast } from '../stores/toast'
 import {
   buildMonthGrid,
@@ -43,6 +44,7 @@ const resetCount = ref(0)
 const gridRef = ref(null)
 
 let requestSeq = 0
+let studentsSeq = 0
 
 const monthTitle = computed(() => formatMonthTitle(viewYear.value, viewMonth.value))
 const monthCells = computed(() => buildMonthGrid(viewYear.value, viewMonth.value))
@@ -246,24 +248,34 @@ async function onDelete(entry) {
   }
 }
 
-watch([viewYear, viewMonth, classFilter, studentFilter], load)
-watch(classFilter, async (classId) => {
-  studentFilter.value = ''
-  try {
-    filterStudents.value = classId ? (await listClassStudents(classId, { limit: 100 })).items : []
-  } catch {
-    filterStudents.value = []
-  }
-})
-
-onMounted(async () => {
+/** Lädt die Klassenliste für Filter und Terminformular (GET /classes). */
+async function loadClasses() {
   try {
     classes.value = await listClasses()
   } catch (err) {
     error.value = formatApiError(err, 'Klassen konnten nicht geladen werden.')
   }
-  await load()
+}
+
+/** Lädt bei Bedarf die Klassen und anschließend die Kalendereinträge neu. */
+async function reload() {
+  if (!classes.value.length) await loadClasses()
+  if (isAuthenticated.value) await load()
+}
+
+watch(classFilter, async (classId) => {
+  const seq = ++studentsSeq
+  studentFilter.value = ''
+  try {
+    const items = classId ? (await listClassStudents(classId, { limit: 100 })).items : []
+    if (seq === studentsSeq) filterStudents.value = items
+  } catch {
+    if (seq === studentsSeq) filterStudents.value = []
+  }
 })
+watch([viewYear, viewMonth, classFilter, studentFilter], load)
+
+onMounted(reload)
 </script>
 
 <template>
@@ -305,7 +317,7 @@ onMounted(async () => {
 
     <div v-if="error" class="alert alert-error error-row" role="alert">
       <span>{{ error }}</span>
-      <button type="button" class="btn btn-sm" @click="load">Erneut laden</button>
+      <button type="button" class="btn btn-sm" @click="reload">Erneut laden</button>
     </div>
 
     <div class="summary-row" role="group" aria-label="Monatsübersicht und Schnellfilter">

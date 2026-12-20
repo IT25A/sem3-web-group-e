@@ -53,6 +53,11 @@ const SCHEMA = `
     title      TEXT NOT NULL,
     note       TEXT NOT NULL DEFAULT ''
   );
+  CREATE INDEX IF NOT EXISTS idx_students_class_id ON students(class_id);
+  CREATE INDEX IF NOT EXISTS idx_lessons_class_date ON lessons(class_id, date);
+  CREATE INDEX IF NOT EXISTS idx_attendance_student_id ON attendance(student_id);
+  CREATE INDEX IF NOT EXISTS idx_appointments_class_date ON appointments(class_id, date);
+  CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
 `
 
 /**
@@ -62,6 +67,10 @@ const SCHEMA = `
 export function openDb(file = ':memory:'): Db {
   const db = new Database(file)
   db.pragma('foreign_keys = ON')
+  if (file !== ':memory:') {
+    db.pragma('journal_mode = WAL')
+    db.pragma('busy_timeout = 5000')
+  }
   // lower() in SQLite kennt nur ASCII; so findet die Namenssuche auch "Özlem".
   db.function('fold', (value) => String(value ?? '').toLowerCase())
   db.exec(SCHEMA)

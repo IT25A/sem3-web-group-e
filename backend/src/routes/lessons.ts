@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { fail, idParam, requireLogin, text } from '../util.ts'
+import { fail, idParam, isValidIsoDate, requireLogin, text } from '../util.ts'
 import type { Db } from '../util.ts'
 import { STATUSES } from './students.ts'
 
@@ -9,14 +9,20 @@ const SELECT = `SELECT l.id, l.class_id AS classId, c.name AS className, u.name 
 
 /** Prüft den Body einer Stunde (Fach, Datum, Thema Pflicht) und gibt die bereinigten Felder zurück. */
 function lessonBody(body: Record<string, unknown> | undefined) {
+  const rawPeriod = body?.period
+  const period = rawPeriod === undefined || rawPeriod === null || rawPeriod === '' ? 1 : Number(rawPeriod)
   const lesson = {
     subject: text(body?.subject),
     date: text(body?.date),
-    period: Number(body?.period) || 1,
+    period,
     topic: text(body?.topic),
     homework: text(body?.homework),
   }
   if (!lesson.subject || !lesson.date || !lesson.topic) fail(400, 'Fach, Datum und Thema sind erforderlich.')
+  if (!isValidIsoDate(lesson.date)) fail(400, 'Datum muss ein gültiges Datum im Format YYYY-MM-DD sein.')
+  if (!Number.isInteger(lesson.period) || lesson.period < 1 || lesson.period > 10) {
+    fail(400, 'Stunde muss eine ganze Zahl zwischen 1 und 10 sein.')
+  }
   return lesson
 }
 
@@ -30,9 +36,12 @@ export function lessonsRouter(db: Db): Router {
   router.get('/', (req, res) => {
     const where: string[] = []
     const args: (string | number)[] = []
-    if (text(req.query.classId)) {
+    const rawClassId = text(req.query.classId)
+    if (rawClassId) {
+      const cid = Number(rawClassId)
+      if (!Number.isInteger(cid) || cid <= 0) return void res.json([])
       where.push('l.class_id = ?')
-      args.push(Number(req.query.classId))
+      args.push(cid)
     }
     if (text(req.query.date)) {
       where.push('l.date = ?')
@@ -59,7 +68,9 @@ export function lessonsRouter(db: Db): Router {
   router.post('/', (req, res) => {
     const l = lessonBody(req.body)
     const classId = Number(req.body?.classId)
-    if (!db.prepare('SELECT 1 FROM classes WHERE id = ?').get(classId)) fail(400, 'Klasse existiert nicht.')
+    if (!Number.isInteger(classId) || classId <= 0 || !db.prepare('SELECT 1 FROM classes WHERE id = ?').get(classId)) {
+      fail(400, 'Klasse existiert nicht.')
+    }
     const { lastInsertRowid } = db
       .prepare('INSERT INTO lessons (class_id, teacher_id, subject, date, period, topic, homework) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .run(classId, req.user!.id, l.subject, l.date, l.period, l.topic, l.homework)

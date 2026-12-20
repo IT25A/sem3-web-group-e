@@ -4,13 +4,16 @@ import { authedRequest, queryString } from './client'
  * Klassenbuch-API: `GET/POST /lessons`, `GET/PUT /lessons/:id`, `PUT /lessons/:id/attendance`.
  */
 
+/** @typedef {{id: number, classId: number, className: string, teacher: string | null, subject: string, date: string, period: number, topic: string, homework: string}} Lesson */
+
 /**
  * Unterrichtsstunden einer Klasse, optional eines Tages (GET /lessons?classId=&date=).
  * @param {{classId?: number | string, date?: string}} [filter]
- * @returns {Promise<Array<{id: number, classId: number, className: string, teacher: string | null, subject: string, date: string, period: number, topic: string, homework: string}>>}
+ * @returns {Promise<Lesson[]>}
  */
 export function listLessons({ classId, date } = {}) {
-  return authedRequest(`/lessons?${queryString({ classId, date })}`)
+  const qs = queryString({ classId, date })
+  return authedRequest(qs ? `/lessons?${qs}` : '/lessons')
 }
 
 /**

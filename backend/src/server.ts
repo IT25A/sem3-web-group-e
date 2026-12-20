@@ -21,8 +21,13 @@ const server = createApp(db, process.env.STATIC_DIR).listen(port, (error?: Error
   console.log(`SchulKompass-API läuft auf http://localhost:${port}/api (DB: ${dbFile})`)
 })
 
+let closing = false
+
 /** Beendet Server und Datenbank sauber (z. B. bei `docker stop`). */
 function shutdown(): void {
+  if (closing) return
+  closing = true
+  server.closeIdleConnections?.()
   server.close(() => {
     db.close()
     process.exit(0)

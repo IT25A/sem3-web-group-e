@@ -81,6 +81,8 @@ describe('API-Contract (Pfade, Methoden, Auth-Header)', () => {
   })
 
   it('Klassenbuch: Stunden und Anwesenheit', async () => {
+    await listLessons()
+    expectCall('/lessons', 'GET')
     await listLessons({ classId: 10, date: '2026-12-11' })
     expectCall('/lessons?classId=10&date=2026-12-11', 'GET')
     await getLesson(1)
@@ -97,6 +99,8 @@ describe('API-Contract (Pfade, Methoden, Auth-Header)', () => {
   })
 
   it('Kalender: Abruf, Termin anlegen und löschen', async () => {
+    await getCalendar()
+    expectCall('/calendar', 'GET')
     await getCalendar({ classId: 10, studentId: '', from: '2026-12-01', to: '2026-12-31' })
     expectCall('/calendar?classId=10&from=2026-12-01&to=2026-12-31', 'GET')
     const meeting = { classId: 10, studentId: 2, date: '2027-01-14', title: 'Gespräch' }

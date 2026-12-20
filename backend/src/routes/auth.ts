@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { checkPassword, fail, hashPassword, newSession, text } from '../util.ts'
+import { checkPassword, fail, hashPassword, isValidEmail, newSession, text } from '../util.ts'
 import type { Db } from '../util.ts'
 
 interface UserRow {
@@ -26,8 +26,9 @@ export function authRouter(db: Db): Router {
   router.post('/register', (req, res) => {
     const name = text(req.body?.name)
     const email = text(req.body?.email)
-    const password = String(req.body?.password ?? '')
+    const password = typeof req.body?.password === 'string' ? req.body.password : ''
     if (!name || !email || !password) fail(400, 'Name, E-Mail und Passwort sind erforderlich.')
+    if (!isValidEmail(email)) fail(400, 'Bitte eine gültige E-Mail-Adresse angeben.')
     if (byEmail.get(email)) fail(409, 'E-Mail bereits registriert.')
     db.prepare('INSERT INTO users (name, email, subject, password_hash) VALUES (?, ?, ?, ?)').run(
       name,
@@ -43,8 +44,9 @@ export function authRouter(db: Db): Router {
    * Antwort 200 `{token, user}`; 401 bei falschen Zugangsdaten.
    */
   router.post('/login', (req, res) => {
+    const password = typeof req.body?.password === 'string' ? req.body.password : ''
     const user = byEmail.get(text(req.body?.email)) as UserRow | undefined
-    if (!user || !checkPassword(String(req.body?.password ?? ''), user.password_hash)) {
+    if (!user || !checkPassword(password, user.password_hash)) {
       fail(401, 'E-Mail oder Passwort falsch.')
     }
     res.json(session(user))

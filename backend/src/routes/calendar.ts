@@ -1,5 +1,5 @@
 import { Router } from 'express'
-import { fail, idParam, requireLogin, text } from '../util.ts'
+import { fail, idParam, isValidIsoDate, isValidTime, requireLogin, text } from '../util.ts'
 import type { Db } from '../util.ts'
 
 // Bei mehreren Fehlzeiten am selben Tag zählt die gravierendste (Index = Schweregrad).
@@ -28,11 +28,23 @@ export function calendarRouter(db: Db): Router {
   router.get('/calendar', login, (req, res) => {
     const from = text(req.query.from)
     const to = text(req.query.to)
-    let classId = Number(req.query.classId) || undefined
-    const studentId = Number(req.query.studentId) || undefined
+    const rawClassId = text(req.query.classId)
+    const rawStudentId = text(req.query.studentId)
+    let classId: number | undefined
+    if (rawClassId) {
+      const parsed = Number(rawClassId)
+      if (!Number.isInteger(parsed) || parsed <= 0) return void res.json({ events: [] })
+      classId = parsed
+    }
+    let studentId: number | undefined
+    if (rawStudentId) {
+      const parsed = Number(rawStudentId)
+      if (!Number.isInteger(parsed) || parsed <= 0) return void res.json({ events: [] })
+      studentId = parsed
+    }
     if (studentId) {
       const own = classOf.get(studentId) as { classId: number } | undefined
-      if (!own) return void res.json({ events: [] })
+      if (!own || (classId !== undefined && own.classId !== classId)) return void res.json({ events: [] })
       classId = own.classId
     }
 
@@ -89,7 +101,7 @@ export function calendarRouter(db: Db): Router {
 
     const events = [
       ...absences.map((a) => {
-        const periods = a.periods.split(',').map(Number).sort((x, y) => x - y)
+        const periods = [...new Set(a.periods.split(',').map(Number))].sort((x, y) => x - y)
         const status = SEVERITY[a.severity]
         return {
           id: `absence-${a.studentId}-${a.date}`,
@@ -128,8 +140,18 @@ export function calendarRouter(db: Db): Router {
     const studentId = Number(req.body?.studentId) || null
     const title = text(req.body?.title)
     const date = text(req.body?.date)
+    const startTime = text(req.body?.startTime)
+    const endTime = text(req.body?.endTime)
+    const note = text(req.body?.note)
     if (!title || !date) fail(400, 'Titel und Datum sind erforderlich.')
-    if (!db.prepare('SELECT 1 FROM classes WHERE id = ?').get(classId)) fail(400, 'Klasse existiert nicht.')
+    if (!isValidIsoDate(date)) fail(400, 'Datum muss ein gültiges Datum im Format YYYY-MM-DD sein.')
+    if (startTime && !isValidTime(startTime)) fail(400, 'Startzeit muss im Format HH:MM angegeben werden.')
+    if (endTime && !isValidTime(endTime)) fail(400, 'Endzeit muss im Format HH:MM angegeben werden.')
+    if (endTime && !startTime) fail(400, 'Bei angegebenem Ende muss auch ein Beginn angegeben werden.')
+    if (startTime && endTime && endTime < startTime) fail(400, 'Endzeit darf nicht vor der Startzeit liegen.')
+    if (!Number.isInteger(classId) || classId <= 0 || !db.prepare('SELECT 1 FROM classes WHERE id = ?').get(classId)) {
+      fail(400, 'Klasse existiert nicht.')
+    }
     if (studentId && (classOf.get(studentId) as { classId: number } | undefined)?.classId !== classId) {
       fail(400, 'Der Schüler gehört nicht zu dieser Klasse.')
     }
@@ -138,8 +160,8 @@ export function calendarRouter(db: Db): Router {
         `INSERT INTO appointments (class_id, student_id, teacher_id, date, start_time, end_time, title, note)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(classId, studentId, req.user!.id, date, text(req.body?.startTime), text(req.body?.endTime), title, text(req.body?.note))
-    res.status(201).json({ id: Number(lastInsertRowid), classId, studentId, date, title })
+      .run(classId, studentId, req.user!.id, date, startTime, endTime, title, note)
+    res.status(201).json({ id: Number(lastInsertRowid), classId, studentId, date, startTime, endTime, title, note })
   })
 
   /** DELETE /api/appointments/:id – löscht einen Termin. Antwort 204; 401 ohne Login, 404 bei unbekannter ID. */

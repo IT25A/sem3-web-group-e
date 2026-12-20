@@ -1,7 +1,7 @@
 import { hashPassword } from './util.ts'
 import type { Db } from './util.ts'
 
-// Demo-Daten für eine leere Datenbank (entsprechen den Mock-Daten des Frontends).
+// Demo-Daten für eine leere Datenbank (Klassen 7a–10c, Schüler, Stunden, Termine, Demo-Lehrkraft).
 const CLASSES = ['7a', '7b', '7c', '8a', '8b', '8c', '9a', '9b', '9c', '10a', '10b', '10c']
 
 // Demo-Lehrkraft (ID 1): Name, E-Mail, Fach, Passwort

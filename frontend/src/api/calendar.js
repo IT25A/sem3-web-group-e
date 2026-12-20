@@ -5,12 +5,14 @@ import { authedRequest, queryString } from './client'
  */
 
 /**
- * Fehltage und Termine abrufen (GET /calendar). Lehrer sehen alle Klassen (filterbar), Schüler nur Eigenes.
+ * Fehltage und Termine für angemeldete Lehrkräfte abrufen (GET /calendar).
+ * Filterbar nach Klasse, Schüler und Zeitraum.
  * @param {{classId?: number | string, studentId?: number | string, from?: string, to?: string}} [filter]
  * @returns {Promise<{events: Array<{id: string, type: 'absence' | 'appointment', kind: string, date: string, startTime: string, endTime: string, title: string, note: string, className: string, studentId: number | null, studentName: string | null, status: string | null, appointmentId: number | null}>}>}
  */
 export function getCalendar(filter = {}) {
-  return authedRequest(`/calendar?${queryString(filter)}`)
+  const qs = queryString(filter)
+  return authedRequest(qs ? `/calendar?${qs}` : '/calendar')
 }
 
 /**

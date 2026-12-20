@@ -34,6 +34,7 @@ const form = reactive({
 })
 const formStudents = ref([])
 const validationError = ref('')
+let studentsSeq = 0
 
 watch(
   () => props.selectedDate,
@@ -57,11 +58,13 @@ watch(
 watch(
   () => form.classId,
   async (classId) => {
+    const seq = ++studentsSeq
     form.studentId = ''
     try {
-      formStudents.value = classId ? (await listClassStudents(classId, { limit: 100 })).items : []
+      const items = classId ? (await listClassStudents(classId, { limit: 100 })).items : []
+      if (seq === studentsSeq) formStudents.value = items
     } catch {
-      formStudents.value = []
+      if (seq === studentsSeq) formStudents.value = []
     }
   },
   { immediate: true },
@@ -82,6 +85,11 @@ function onSubmit() {
   else if (form.title.trim().length < 2) {
     validationError.value = 'Titel muss mindestens 2 Zeichen lang sein.'
   } else if (!form.date) validationError.value = 'Bitte ein Datum angeben.'
+  else if (form.endTime && !form.startTime) {
+    validationError.value = 'Bitte bei angegebenem Ende auch einen Beginn angeben.'
+  } else if (form.startTime && form.endTime && form.endTime < form.startTime) {
+    validationError.value = 'Endzeit darf nicht vor der Startzeit liegen.'
+  }
   if (validationError.value) return
 
   emit('submit', {

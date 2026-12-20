@@ -148,6 +148,16 @@ describe('HomeView (Kalender als Startseite)', () => {
     await wrapper.get('.calendar-form').trigger('submit')
     expect(wrapper.get('.calendar-form [role="alert"]').text()).toContain('Titel')
 
+    await wrapper.get('#cal-title').setValue('Gespräch')
+    await wrapper.get('#cal-end').setValue('16:00')
+    await wrapper.get('.calendar-form').trigger('submit')
+    expect(wrapper.get('.calendar-form [role="alert"]').text()).toContain('Beginn')
+
+    await wrapper.get('#cal-start').setValue('17:00')
+    await wrapper.get('.calendar-form').trigger('submit')
+    expect(wrapper.get('.calendar-form [role="alert"]').text()).toContain('Startzeit')
+    await wrapper.get('#cal-end').setValue('')
+
     await wrapper.get('#cal-student').setValue(19)
     await wrapper.get('#cal-title').setValue('Gespräch')
     await wrapper.get('#cal-start').setValue('15:00')

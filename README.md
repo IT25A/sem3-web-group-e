@@ -2,7 +2,7 @@
 
 > **Team:** Anes Rebahi (IT25A), Friedrich Graetz (IT25A), Amir Al-Yusufi (IT25A)
 
-**Linkk:** https://schulkompass.apps.it25a.de 
+**Link:** https://schulkompass.apps.it25a.de
 
 Kombinierte Laborarbeit für die Modulteile **Webprogrammierung** (Single Page Application) und **API-Entwicklung** (HTTP Web-API) in einem Mono-Repository.
 
@@ -40,7 +40,7 @@ Beim ersten Start legt das Backend `data/schulkompass.db` an und füllt sie mit 
 **Demo-Konto:** `lehrer@schule.de` / `schulkompass123`. Weitere Lehrkräfte lassen sich über die Registrierung anlegen.
 
 **Typische Startfehler:**
-- *„Found another Vite dev process for this project“* → es läuft schon ein Vite-Server; alten Terminal beenden oder `lsof -ti :5173` und den Prozess mit `kill <PID>` stoppen.
+- *„Found another Vite dev process for this project“* → es läuft schon ein Vite-Server; altes Terminal beenden oder `lsof -ti :5173` und den Prozess mit `kill <PID>` stoppen.
 - *„address already in use“* (Port 3000) → altes Backend beenden (`lsof -ti :3000`, dann `kill <PID>`).
 
 ## Tests & Qualität
@@ -49,7 +49,7 @@ npm test                          # Backend- und Frontend-Tests (mit Coverage)
 cd backend && npm run typecheck   # TypeScript-Prüfung
 cd frontend && npm run lint:check && npm run format:check
 ```
-Backend: 12 API-Tests (`node:test`, In-Memory-SQLite, ca. 99 % Line-Coverage). Frontend: 77 Tests in 19 Dateien (Vitest, Vue Test Utils, ca. 96 % Line-Coverage). Ziel der Aufgabenstellung: ≥ 30 %.
+Backend: 12 API-Tests (`node:test`, In-Memory-SQLite, 98,9 % Line-Coverage). Frontend: 77 Tests in 19 Dateien (Vitest, Vue Test Utils, 95,1 % Line-Coverage). Ziel der Aufgabenstellung: ≥ 30 %.
 
 ## Deployment (Docker, IT25A-Plattform)
 Ein Container liefert auf Port 3000 die REST-API (`/api`) und das gebaute Frontend (SPA-Fallback); die SQLite-Datei liegt im Volume `/data`.
@@ -57,10 +57,10 @@ Ein Container liefert auf Port 3000 die REST-API (`/api`) und das gebaute Fronte
 docker build -t schulkompass .
 docker run --rm -p 3000:3000 -v schulkompass-data:/data schulkompass   # http://localhost:3000
 
-deployment:
-docker pull ghcr.io/it25a/sem3-web-group-e/app:main-8a07814
+# Oder fertiges Image aus der Container Registry (Tag nach aktuellem Release/Commit):
+# docker pull ghcr.io/it25a/sem3-web-group-e/app:<tag>
 ```
 - [`Dockerfile`](./Dockerfile): 3 Stages, läuft als User `node`, Healthcheck auf `/api/health`.
 - [`app.it25a.yml`](./app.it25a.yml): Service `app` auf `https://<alias>.apps.it25a.de` mit Volume `data:/data`.
 - [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml): aus `IT25A/deploy-workflows`; Push auf `main` deployt, Pull Requests bekommen eine Preview.
-- **Manuell zu tun:** (1) Repository in `IT25A` öffentlich stellen, (2) per Formular in [`IT25A/apps-registry`](https://github.com/IT25A/apps-registry/issues/new/choose) registrieren, (3) nach dem ersten Build das Paket unter `https://github.com/orgs/IT25A/packages` auf *Public* stellen und den Deploy-Job wiederholen.
+- **Plattform-Einrichtung (einmalig):** (1) Repository in `IT25A` öffentlich stellen, (2) per Formular in [`IT25A/apps-registry`](https://github.com/IT25A/apps-registry/issues/new/choose) registrieren, (3) nach dem ersten Build das Paket unter `https://github.com/orgs/IT25A/packages` auf *Public* stellen und den Deploy-Job wiederholen.
