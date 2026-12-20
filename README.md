@@ -56,6 +56,9 @@ Ein Container liefert auf Port 3000 die REST-API (`/api`) und das gebaute Fronte
 ```bash
 docker build -t schulkompass .
 docker run --rm -p 3000:3000 -v schulkompass-data:/data schulkompass   # http://localhost:3000
+
+deployment:
+docker pull ghcr.io/it25a/sem3-web-group-e/app:main-8a07814
 ```
 - [`Dockerfile`](./Dockerfile): 3 Stages, läuft als User `node`, Healthcheck auf `/api/health`.
 - [`app.it25a.yml`](./app.it25a.yml): Service `app` auf `https://<alias>.apps.it25a.de` mit Volume `data:/data`.
